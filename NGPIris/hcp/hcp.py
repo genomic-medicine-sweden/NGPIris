@@ -330,7 +330,7 @@ class HCPHandler:
         except EndpointConnectionError:  # pragma: no cover
             raise
         except ClientError as e:
-            status_code = e.response["ResponseMetadata"].get(  # pyright: ignore[reportTypedDictNotRequiredAccess]
+            status_code = e.response["ResponseMetadata"].get(
                 "HTTPStatusCode",
                 -1,
             )
@@ -540,7 +540,7 @@ class HCPHandler:
                 ),
             )
         except ClientError as e:
-            if e.response["Error"]["Code"] == "NoSuchKey":  # pyright: ignore[reportTypedDictNotRequiredAccess]
+            if e.response["Error"]["Code"] == "NoSuchKey":
                 msg = "The object " + key + " does not exist"
                 raise ObjectDoesNotExistError(msg) from e
             raise
@@ -563,7 +563,7 @@ class HCPHandler:
                 self.s3_client.head_object(Bucket=self.bucket_name, Key=key)
             )
         except ClientError as e:
-            rm: dict = e.response  # pyright: ignore[reportAssignmentType]
+            rm: dict = e.response
             operation_response_code_handler(
                 rm, "Get object metadata", key, self.bucket_name
             )
@@ -997,7 +997,7 @@ class HCPHandler:
         result = ""
         if object_list:
             deletion_dict = {"Objects": object_list}
-            response: dict = self.s3_client.delete_objects(  # pyright: ignore[reportAssignmentType]
+            response: dict = self.s3_client.delete_objects(
                 Bucket=self.bucket_name,
                 Delete=deletion_dict,
             )
@@ -1287,7 +1287,7 @@ class HCPHandler:
 
         :return: Return the ACL in the shape of a dictionary
         """
-        response: dict = self.s3_client.get_object_acl(  # pyright: ignore[reportAssignmentType]
+        response: dict = self.s3_client.get_object_acl(
             Bucket=self.bucket_name,
             Key=key,
         )
@@ -1300,7 +1300,7 @@ class HCPHandler:
 
         :return: Return the ACL in the shape of a dictionary
         """
-        response: dict = self.s3_client.get_bucket_acl(  # pyright: ignore[reportAssignmentType]
+        response: dict = self.s3_client.get_bucket_acl(
             Bucket=self.bucket_name,
         )
         return response
