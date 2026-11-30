@@ -248,8 +248,8 @@ def make_MAPI_request(
     post_data_wrapper: POSTRequestDataWrapper | None = None,
 ) -> dict[Any, Any] | None:
     """
-    Function for making either a `GET` or `POST` request to the HCP Management
-    API (MAPI).
+    Function for making either a ``GET`` or ``POST`` request to the HCP
+    Management API (MAPI).
 
     :param url: The endpoint URL for the MAPI request.
 
@@ -262,8 +262,18 @@ def make_MAPI_request(
     :param additional_headers: Optional additional headers
 
     :param post_data_wrapper:
-        Wrapper class object containing `POST` data if that option was picked in
-        :py:param:`request_type`.
+        Wrapper class object containing ``POST`` data if that option was picked
+        in :py:obj:`request_type`
+
+    :raises NotSufficientPermissionsError:
+        If sufficient permissions was not supplied for your request
+
+    :raises NotFoundError:
+        If the request :py:obj:`url` could not be found
+
+    :return:
+        Either a response in the form of a :py:type:`dict` if the
+        :py:obj:`request_type` is ``GET``, otherwise :py:type:`None`
     """
     if additional_headers is None:
         additional_headers = {}
