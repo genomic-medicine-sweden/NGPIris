@@ -392,6 +392,9 @@ class HCPHandler:
         Modify a specified bucket.
 
         :param bucket: The bucket to be modified
+
+        :param options:
+            The settings to modify and the value to make the replacement with
         """
         self.post_MAPI_request(
             "/namespaces/" + bucket + "/",
