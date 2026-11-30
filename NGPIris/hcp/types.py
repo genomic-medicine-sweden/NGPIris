@@ -56,15 +56,26 @@ class MQE_QueryResult(TypedDict):
 
 
 class POSTRequestData(TypedDict):
-    pass
+    """
+    Super type for all :py:class:`TypedDict` sub types that are POST request
+    data.
+    """
 
 
 class HardQuotaString(TypedDict):
+    """
+    Type for modelling the hard quota string.
+    """
+
     size: int
     unit: Literal["GB", "TB"]
 
 
 class ModifyBucketOptions(POSTRequestData, total=False):
+    """
+    Type for modelling the POST request data for modifying a bucket.
+    """
+
     description: str
     fullyQualifiedName: str
     hardQuota: HardQuotaString
@@ -78,7 +89,10 @@ class ModifyBucketOptions(POSTRequestData, total=False):
 
 class ModifyBucketOptionsTHQ(POSTRequestData, total=False):
     """
-    THQ = Transformed Hard Quota
+    Same as :py:class:`ModifyBucketOptions`, but with the hard quota parameter
+    being a string. Therefore, it is more prone to errors than
+    :py:class:`ModifyBucketOptions`.
+    THQ = Transformed Hard Quota.
     """
 
     description: str
@@ -94,6 +108,10 @@ class ModifyBucketOptionsTHQ(POSTRequestData, total=False):
 
 @dataclass
 class POSTRequestDataWrapper:
+    """
+    Wrapper class for :py:class:`POSTRequestData` used for type checking.
+    """
+
     data: POSTRequestData
     datatype: type[POSTRequestData]
 
