@@ -3,7 +3,6 @@ from functools import wraps
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Literal, overload
 
-from icecream import ic
 from requests import HTTPError, Response, get, post
 from tqdm import tqdm
 
@@ -177,7 +176,7 @@ def progress_bar_handler[**P, R](
                 unit_scale=True,
                 desc=desc,
             ) as pbar:
-                kwargs["Callback"] = lambda bytes_transferred: pbar.update(
+                kwargs["Callback"] = lambda bytes_transferred: pbar.update(  # noqa: PLW0108
                     bytes_transferred,
                 )
                 method(*args, **kwargs)
@@ -209,6 +208,19 @@ def _get_transformed_post_data(
     raise IncorrectPostDataError(msg)
 
 
+def _handle_MAPI_response(response: Response, url: str) -> None:
+    try:
+        response.raise_for_status()
+    except HTTPError as http_e:
+        if response.status_code == 403:  # noqa: PLR2004
+            msg = "You lack the sufficient permissions needed for your request"
+            raise NotSufficientPermissionsError(msg) from http_e
+        if response.status_code == 404:  # noqa: PLR2004
+            msg = "The request URL " + str(url) + " could not be found"
+            raise NotFoundError(msg) from http_e
+        raise
+
+
 @overload
 def make_MAPI_request(
     url: str,
@@ -235,6 +247,24 @@ def make_MAPI_request(
     additional_headers: dict[str, str] | None = None,
     post_data_wrapper: POSTRequestDataWrapper | None = None,
 ) -> dict[Any, Any] | None:
+    """
+    Function for making either a `GET` or `POST` request to the HCP Management
+    API (MAPI).
+
+    :param url: The endpoint URL for the MAPI request.
+
+    :param token: Authentication token for the endpoint.
+
+    :param use_ssl: Boolean choice between using SSL
+
+    :param request_type: Choice request type
+
+    :param additional_headers: Optional additional headers
+
+    :param post_data_wrapper:
+        Wrapper class object containing `POST` data if that option was picked in
+        :py:param:`request_type`.
+    """
     if additional_headers is None:
         additional_headers = {}
 
@@ -269,19 +299,6 @@ def make_MAPI_request(
                 timeout=60,
             )
 
-    handle_MAPI_response(response, url)
+    _handle_MAPI_response(response, url)
 
     return dict(response.json()) if request_type == "GET" else None
-
-
-def handle_MAPI_response(response: Response, url: str) -> None:
-    try:
-        response.raise_for_status()
-    except HTTPError as http_e:
-        if response.status_code == 403:  # noqa: PLR2004
-            msg = "You lack the sufficient permissions needed for your request"
-            raise NotSufficientPermissionsError(msg) from http_e
-        if response.status_code == 404:  # noqa: PLR2004
-            msg = "The request URL " + str(url) + " could not be found"
-            raise NotFoundError(msg) from http_e
-        raise
