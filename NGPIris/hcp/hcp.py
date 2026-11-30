@@ -16,7 +16,7 @@ from boto3.s3.transfer import TransferConfig
 from botocore.config import Config
 from botocore.exceptions import ClientError, EndpointConnectionError
 from parse import Result, parse
-from requests import get, post
+from requests import post
 from typing_extensions import Generator  # noqa: UP035
 from urllib3 import disable_warnings
 
@@ -44,7 +44,6 @@ from NGPIris.hcp.helpers import (
 )
 from NGPIris.hcp.types import (
     ModifyBucketOptions,
-    POSTRequestData,
     POSTRequestDataWrapper,
 )
 from NGPIris.parse_credentials import CredentialsHandler
@@ -533,7 +532,7 @@ class HCPHandler:
         try:
             response = dict(
                 self.s3_client.get_object(
-                    Bucket=self.bucket_name,  # pyright: ignore[reportArgumentType]
+                    Bucket=self.bucket_name,
                     Key=key,
                 ),
             )
@@ -558,7 +557,7 @@ class HCPHandler:
         """
         try:
             metadata_response = dict(
-                self.s3_client.head_object(Bucket=self.bucket_name, Key=key)  # pyright: ignore[reportArgumentType]
+                self.s3_client.head_object(Bucket=self.bucket_name, Key=key)
             )
         except ClientError as e:
             rm: dict = e.response  # pyright: ignore[reportAssignmentType]
@@ -687,7 +686,7 @@ class HCPHandler:
 
         paginator: Paginator = self.s3_client.get_paginator("list_objects_v2")
         pages: PageIterator = paginator.paginate(
-            Bucket=self.bucket_name,  # pyright: ignore[reportArgumentType]
+            Bucket=self.bucket_name,
             Prefix=path_key,
             Delimiter="/",
         )
@@ -996,8 +995,8 @@ class HCPHandler:
         if object_list:
             deletion_dict = {"Objects": object_list}
             response: dict = self.s3_client.delete_objects(  # pyright: ignore[reportAssignmentType]
-                Bucket=self.bucket_name,  # pyright: ignore[reportArgumentType]
-                Delete=deletion_dict,  # pyright: ignore[reportArgumentType]
+                Bucket=self.bucket_name,
+                Delete=deletion_dict,
             )
 
             operation_response_code_handler(response, "Delete", deletion_dict)
@@ -1070,7 +1069,7 @@ class HCPHandler:
 
         # Delete the folder object itself separately
         self.s3_client.delete_object(
-            Bucket=self.bucket_name,  # pyright: ignore[reportArgumentType]
+            Bucket=self.bucket_name,
             Key=key,
         )
 
@@ -1286,7 +1285,7 @@ class HCPHandler:
         :return: Return the ACL in the shape of a dictionary
         """
         response: dict = self.s3_client.get_object_acl(  # pyright: ignore[reportAssignmentType]
-            Bucket=self.bucket_name,  # pyright: ignore[reportArgumentType]
+            Bucket=self.bucket_name,
             Key=key,
         )
         return response
@@ -1299,7 +1298,7 @@ class HCPHandler:
         :return: Return the ACL in the shape of a dictionary
         """
         response: dict = self.s3_client.get_bucket_acl(  # pyright: ignore[reportAssignmentType]
-            Bucket=self.bucket_name,  # pyright: ignore[reportArgumentType]
+            Bucket=self.bucket_name,
         )
         return response
 
@@ -1328,9 +1327,9 @@ class HCPHandler:
             * READ_ACP
         """
         self.s3_client.put_object_acl(
-            Bucket=self.bucket_name,  # pyright: ignore[reportArgumentType]
+            Bucket=self.bucket_name,
             Key=key,
-            AccessControlPolicy=create_access_control_policy(  # pyright: ignore[reportArgumentType]
+            AccessControlPolicy=create_access_control_policy(
                 {user_ID: permission},
             ),
         )
@@ -1354,8 +1353,8 @@ class HCPHandler:
             * READ_ACP
         """
         self.s3_client.put_bucket_acl(
-            Bucket=self.bucket_name,  # pyright: ignore[reportArgumentType]
-            AccessControlPolicy=create_access_control_policy(  # pyright: ignore[reportArgumentType]
+            Bucket=self.bucket_name,
+            AccessControlPolicy=create_access_control_policy(
                 {user_ID: permission},
             ),
         )
@@ -1380,9 +1379,9 @@ class HCPHandler:
         """
         for key, user_ID_permissions in key_user_ID_permissions.items():
             self.s3_client.put_object_acl(
-                Bucket=self.bucket_name,  # pyright: ignore[reportArgumentType]
+                Bucket=self.bucket_name,
                 Key=key,
-                AccessControlPolicy=create_access_control_policy(  # pyright: ignore[reportArgumentType]
+                AccessControlPolicy=create_access_control_policy(
                     user_ID_permissions,
                 ),
             )
@@ -1397,8 +1396,8 @@ class HCPHandler:
             permission to be set to that user
         """
         self.s3_client.put_bucket_acl(
-            Bucket=self.bucket_name,  # pyright: ignore[reportArgumentType]
-            AccessControlPolicy=create_access_control_policy(  # pyright: ignore[reportArgumentType]
+            Bucket=self.bucket_name,
+            AccessControlPolicy=create_access_control_policy(
                 user_ID_permissions,
             ),
         )
