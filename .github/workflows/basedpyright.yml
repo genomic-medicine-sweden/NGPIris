@@ -38,4 +38,4 @@ jobs:
 
       - name: Run `basedpyright NGPIris/ tests/test_*.py`
         run: |
-          uv run basedpyright NGPIris/ tests/test_*.py >> $GITHUB_STEP_SUMMARY
+          uv run basedpyright NGPIris/ tests/test_*.py
