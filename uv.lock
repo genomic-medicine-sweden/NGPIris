@@ -520,7 +520,7 @@ requires-dist = [
 
 [package.metadata.requires-dev]
 dev = [
-    { name = "basedpyright", specifier = ">=1.33.0" },
+    { name = "basedpyright", specifier = ">=1.40.2" },
     { name = "icecream" },
     { name = "myst-parser", specifier = ">=5.1.0" },
     { name = "pylint", specifier = ">=4.0.5" },
