@@ -16,8 +16,7 @@ from boto3.s3.transfer import TransferConfig
 from botocore.config import Config
 from botocore.exceptions import ClientError, EndpointConnectionError
 from parse import Result, parse
-from requests import get, post
-from requests.exceptions import HTTPError
+from requests import post
 from types_boto3_s3.type_defs import (
     DeleteTypeDef,
     GetBucketAclOutputTypeDef,
@@ -46,7 +45,6 @@ from NGPIris.hcp.helpers import (
     client_error_response_code_handler,
     create_access_control_policy,
     make_MAPI_request,
-    operation_response_code_handler,
     progress_bar_handler,
     raise_path_error,
 )
