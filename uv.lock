@@ -493,6 +493,7 @@ dependencies = [
     { name = "ruff" },
     { name = "tabulate" },
     { name = "tqdm" },
+    { name = "types-boto3-custom" },
     { name = "typing-extensions" },
     { name = "urllib3" },
 ]
@@ -511,7 +512,6 @@ dev = [
     { name = "sphinx-click" },
     { name = "sphinx-copybutton" },
     { name = "sphinx-design" },
-    { name = "types-boto3-custom" },
 ]
 
 [package.metadata]
@@ -524,6 +524,7 @@ requires-dist = [
     { name = "ruff", specifier = ">=0.14.5" },
     { name = "tabulate", specifier = ">=0.9.0" },
     { name = "tqdm", specifier = ">=4.66.2" },
+    { name = "types-boto3-custom", path = "vendored/types_boto3_custom-1.44.10-py3-none-any.whl" },
     { name = "typing-extensions", specifier = ">=4.16.0" },
     { name = "urllib3", specifier = "==2.8.0" },
 ]
@@ -542,7 +543,6 @@ dev = [
     { name = "sphinx-click", specifier = ">=6.2.0" },
     { name = "sphinx-copybutton", specifier = ">=0.5.2" },
     { name = "sphinx-design", specifier = ">=0.7.0" },
-    { name = "types-boto3-custom", path = "vendored/types_boto3_custom-1.44.10-py3-none-any.whl" },
 ]
 
 [[package]]
