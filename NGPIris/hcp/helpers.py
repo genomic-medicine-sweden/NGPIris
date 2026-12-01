@@ -8,6 +8,7 @@ from requests import HTTPError, Response, get, post
 from tqdm import tqdm
 from types_boto3_s3.type_defs import (
     AccessControlPolicyTypeDef,
+    DeleteObjectsOutputTypeDef,
     ResponseMetadataTypeDef,
 )
 
@@ -37,7 +38,6 @@ if TYPE_CHECKING:
     from collections.abc import Callable
 
     from botocore.exceptions import ClientError
-    from types_boto3_s3.type_defs import DeleteObjectOutputTypeDef
 
 
 def create_access_control_policy(
@@ -161,7 +161,7 @@ def client_error_response_code_handler(
 
 
 def delete_object_response_code_handler(
-    response: DeleteObjectOutputTypeDef,
+    response: DeleteObjectsOutputTypeDef,
     obj: str | dict | None = None,
     bucket: str | None = None,
 ) -> None:
