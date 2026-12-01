@@ -91,6 +91,15 @@ def _response_metadata_code_handler(
     obj: str | dict | None = None,
     bucket: str | None = None,
 ) -> None:
+    """
+    Raises errors for different status codes.
+
+    :raises OperationNotPermittedError: If status code is 403
+
+    :raises ObjectDoesNotExistError: If status code is 404
+
+    :raises NoStatusCodeSuppliedError: If there is no status code
+    """
     if metadata:
         status_code: int | None = metadata.get("HTTPStatusCode")
         match status_code:
@@ -155,6 +164,12 @@ def client_error_response_code_handler(
     :param operation:
         The type of operation that will be displayed in the error
         message.
+
+    :raises OperationNotPermittedError: If status code is 403
+
+    :raises ObjectDoesNotExistError: If status code is 404
+
+    :raises NoStatusCodeSuppliedError: If there is no status code
     """
     metadata = error.response.get("ResponseMetadata")
     _response_metadata_code_handler(metadata, operation, obj, bucket)  # pyright: ignore[reportArgumentType]
@@ -174,6 +189,12 @@ def delete_object_response_code_handler(
     :param operation:
         The type of operation that will be displayed in the error
         message.
+
+    :raises OperationNotPermittedError: If status code is 403
+
+    :raises ObjectDoesNotExistError: If status code is 404
+
+    :raises NoStatusCodeSuppliedError: If there is no status code
     """
     metadata = response.get("ResponseMetadata")
     _response_metadata_code_handler(metadata, "Delete", obj, bucket)
@@ -221,6 +242,8 @@ def add_content_md5_to_headers(params: dict, **kwargs) -> None:  # noqa: ARG001
     ).digest()
 
     params["headers"]["Content-MD5"] = base64.b64encode(digest).decode("ascii")
+
+
 def _get_transformed_post_data(
     post_data_wrapper: POSTRequestDataWrapper | None = None,
 ) -> StandardTypeDict:
