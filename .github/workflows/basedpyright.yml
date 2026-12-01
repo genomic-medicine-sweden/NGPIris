@@ -20,9 +20,10 @@ jobs:
 
       - name: Install uv
         uses: astral-sh/setup-uv@v6
+      - uses: actions/checkout@v6
 
       - name: Set up Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v7
         with:
           python-version: "3.14"
 
@@ -37,4 +38,4 @@ jobs:
 
       - name: Run `basedpyright NGPIris/ tests/test_*.py`
         run: |
-          uv run basedpyright NGPIris/ tests/test_*.py >> $GITHUB_STEP_SUMMARY
+          uv run basedpyright NGPIris/ tests/test_*.py

@@ -34,8 +34,6 @@ from NGPIris.hcp.exceptions import (
     IsFolderObjectError,
     NoBucketMountedError,
     NotAValidTenantError,
-    NotFoundError,
-    NotSufficientPermissionsError,
     ObjectAlreadyExistError,
     ObjectDoesNotExistError,
     SubfolderError,
@@ -47,9 +45,14 @@ from NGPIris.hcp.helpers import (
     add_content_md5_to_headers,
     client_error_response_code_handler,
     create_access_control_policy,
-    delete_object_response_code_handler,
+    make_MAPI_request,
+    operation_response_code_handler,
     progress_bar_handler,
     raise_path_error,
+)
+from NGPIris.hcp.types import (
+    ModifyBucketOptions,
+    POSTRequestDataWrapper,
 )
 from NGPIris.parse_credentials import CredentialsHandler
 from NGPIris.utils.deprecation import _add_deprecation_in_doc_string
@@ -245,34 +248,33 @@ class HCPHandler:
 
         :return: The response as a dictionary
         """
-        url = self.base_request_url + path_extension
-        headers = {
-            "Authorization": "HCP " + self.token,
-            "Cookie": "hcp-ns-auth=" + self.token,
-            "Accept": "application/json",
-        }
-        response = get(
-            url,
-            headers=headers,
-            verify=self.use_ssl,
-            timeout=60,
+        return make_MAPI_request(
+            self.base_request_url + path_extension,
+            self.token,
+            self.use_ssl,
+            "GET",
         )
 
-        try:
-            response.raise_for_status()
-        except HTTPError as http_e:
-            if response.status_code == 403:  # noqa: PLR2004
-                msg = (
-                    "You lack the sufficient permissions needed for your "
-                    "request"
-                )
-                raise NotSufficientPermissionsError(msg) from http_e
-            if response.status_code == 404:  # noqa: PLR2004
-                msg = "The request URL " + str(url) + " could not be found"
-                raise NotFoundError(msg) from http_e
-            raise
+    def post_MAPI_request(
+        self,
+        path_extension: str = "",
+        post_data_wrapper: POSTRequestDataWrapper | None = None,
+    ) -> None:
+        """
+        Make a POST request to the HCP in order to use the builtin MAPI.
 
-        return dict(response.json())
+        :param path_extension:
+            Extension for the base request URL
+
+        """
+        make_MAPI_request(
+            self.base_request_url + path_extension,
+            self.token,
+            self.use_ssl,
+            "POST",
+            additional_headers={"Content-Type": "application/json"},
+            post_data_wrapper=post_data_wrapper,
+        )
 
     def _get_mounted_bucket(self) -> str:
         if not self.bucket_name:
@@ -408,6 +410,20 @@ class HCPHandler:
         # would have thrown an error
         self.s3_client.delete_bucket(
             Bucket=bucket,
+        )
+
+    def modify_bucket(self, bucket: str, options: ModifyBucketOptions) -> None:
+        """
+        Modify a specified bucket.
+
+        :param bucket: The bucket to be modified
+
+        :param options:
+            The settings to modify and the value to make the replacement with
+        """
+        self.post_MAPI_request(
+            "/namespaces/" + bucket + "/",
+            POSTRequestDataWrapper(options, ModifyBucketOptions),
         )
 
     class ListBucketsOutputMode(Enum):

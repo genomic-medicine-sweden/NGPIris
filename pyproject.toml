@@ -48,7 +48,7 @@ types-boto3-custom = { path = "vendored/types_boto3_custom-1.44.10-py3-none-any.
 
 [dependency-groups]
 dev = [
-    "basedpyright >= 1.33.0",
+    "basedpyright >= 1.40.2",
     "icecream",
     "myst-parser>=5.1.0",
     "pylint>=4.0.5",
