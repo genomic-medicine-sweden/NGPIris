@@ -44,6 +44,7 @@ from NGPIris.hcp.helpers import (
     add_content_md5_to_headers,
     client_error_response_code_handler,
     create_access_control_policy,
+    delete_object_response_code_handler,
     make_MAPI_request,
     progress_bar_handler,
     raise_path_error,
@@ -1012,7 +1013,7 @@ class HCPHandler:
                 Delete=deletion_dict,
             )
 
-            delete_object_response_code_handler(response)  # pyright: ignore[reportArgumentType]
+            delete_object_response_code_handler(response)
 
             deleted_files: list = [d.get("Key") for d in response["Deleted"]]
             result += "The following was successfully deleted: \n" + "\n".join(
