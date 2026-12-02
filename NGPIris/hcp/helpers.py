@@ -6,12 +6,12 @@ from typing import TYPE_CHECKING, Any, Literal, overload
 
 from requests import HTTPError, Response, get, post
 from tqdm import tqdm
-from types_boto3_s3.type_defs import (
+
+from NGPIris._vendor.types_boto3.types_boto3_s3.type_defs import (
     AccessControlPolicyTypeDef,
     DeleteObjectsOutputTypeDef,
     ResponseMetadataTypeDef,
 )
-
 from NGPIris.hci.exceptions import (
     DataSuppliedToGETError,
 )
