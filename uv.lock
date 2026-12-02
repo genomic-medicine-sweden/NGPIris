@@ -482,7 +482,7 @@ wheels = [
 
 [[package]]
 name = "ngpiris"
-version = "5.7.0.dev3"
+version = "5.7.0.dev5"
 source = { editable = "." }
 dependencies = [
     { name = "bitmath" },
