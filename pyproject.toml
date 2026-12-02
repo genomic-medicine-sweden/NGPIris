@@ -31,9 +31,6 @@ build-backend = "uv_build"
 module-name = "NGPIris"
 module-root = ""
 
-[tool.pytype]
-inputs = ["NGPIris"]
-
 [tool.pytest.ini_options]
 pythonpath = [
     "."
