@@ -24,6 +24,7 @@ from NGPIris.hcp.exceptions import (
     IsFolderObjectError,
     ObjectDoesNotExistError,
 )
+from NGPIris.hcp.types import ModifyBucketOptions, NamespaceInformation
 from NGPIris.utils.utils import base64_hashing, md5_hashing
 
 if TYPE_CHECKING:
@@ -609,7 +610,9 @@ def modify_bucket(
     """ """
     hcp_h: HCPHandler = create_HCPHandler(context)
     if not dry_run:
-        pass
+        before = hcp_h._get_namespace_information(bucket)
+        options: ModifyBucketOptions = {}
+        hcp_h.modify_bucket(bucket, options)
     else:
         click.echo(
             'This command would have modified the bucket called "'
