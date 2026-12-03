@@ -26,6 +26,7 @@ from NGPIris.hcp.exceptions import (
     UnknownStatusCodeError,
 )
 from NGPIris.hcp.types import (
+    GETResponseData,
     ModifyBucketOptions,
     ModifyBucketOptionsTHQ,
     POSTRequestDataWrapper,
@@ -287,7 +288,7 @@ def make_MAPI_request(
     request_type: Literal["GET"],
     additional_headers: dict[str, str] | None = None,
     post_data_wrapper: None = None,
-) -> dict[Any, Any]: ...
+) -> GETResponseData: ...
 @overload
 def make_MAPI_request(
     url: str,
@@ -304,7 +305,7 @@ def make_MAPI_request(
     request_type: Literal["GET", "POST"],
     additional_headers: dict[str, str] | None = None,
     post_data_wrapper: POSTRequestDataWrapper | None = None,
-) -> dict[Any, Any] | None:
+) -> GETResponseData | None:
     """
     Function for making either a ``GET`` or ``POST`` request to the HCP
     Management API (MAPI).
@@ -369,4 +370,8 @@ def make_MAPI_request(
 
     _handle_MAPI_response(response, url)
 
-    return dict(response.json()) if request_type == "GET" else None
+    return (
+        GETResponseData(dict(response.json()))  # pyright: ignore[reportArgumentType]
+        if request_type == "GET"
+        else None
+    )
