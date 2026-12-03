@@ -45,10 +45,10 @@ from NGPIris.hcp.helpers import (
     client_error_response_code_handler,
     create_access_control_policy,
     delete_object_response_code_handler,
-    make_MAPI_request,
     progress_bar_handler,
     raise_path_error,
 )
+from NGPIris.hcp.mapi_helpers import make_MAPI_request
 from NGPIris.hcp.types import (
     AllNamespaces,
     AllUserAccounts,
