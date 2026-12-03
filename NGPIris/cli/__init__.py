@@ -24,7 +24,7 @@ from NGPIris.hcp.exceptions import (
     IsFolderObjectError,
     ObjectDoesNotExistError,
 )
-from NGPIris.hcp.types import ModifyBucketOptions, NamespaceInformation
+from NGPIris.hcp.types import ModifyBucketOptions, NamespaceInformation, Unit
 from NGPIris.utils.utils import base64_hashing, md5_hashing
 
 if TYPE_CHECKING:
@@ -593,6 +593,45 @@ def delete_bucket(
 )
 @click.argument("bucket")
 @click.option(
+    "-d",
+    "--description",
+    help="Edit description of the bucket.",
+)
+@click.option(
+    "-hq",
+    "--hard-quota",
+    type=(int, Unit),
+    help="Edit the hard quota of the bucket.",
+)
+@click.option(
+    "-n",
+    "--name",
+    help="Edit name of the bucket.",
+)
+@click.option(
+    "-o",
+    "--owner",
+    help="Edit the owner of the bucket.",
+)
+@click.option(
+    "-re",
+    "--replication-enabled",
+    help="Edit if replication should be enabled or not on the bucket.",
+    type=bool,
+)
+@click.option(
+    "-se",
+    "--search-enabled",
+    help="Edit if MQE search should be enabled or not on the bucket.",
+    type=bool,
+)
+@click.option(
+    "-sq",
+    "--soft-quota",
+    type=int,
+    help="Edit the soft quota of the bucket.",
+)
+@click.option(
     "-dr",
     "--dry_run",
     help=(
@@ -605,13 +644,20 @@ def delete_bucket(
 def modify_bucket(
     context: Context,
     bucket: str,
+    description: str | None,
+    hard_quota: tuple[int, Unit] | None,
+    name: str | None,
+    owner: str | None,
+    replication_enabled: str | None,
+    search_enabled: str | None,
+    soft_quota: int | None,
     dry_run: bool,
 ) -> None:
     """ """
     hcp_h: HCPHandler = create_HCPHandler(context)
+    before = hcp_h._get_namespace_information(bucket)
+    options: ModifyBucketOptions = {}  # Implement this!!
     if not dry_run:
-        before = hcp_h._get_namespace_information(bucket)
-        options: ModifyBucketOptions = {}
         hcp_h.modify_bucket(bucket, options)
     else:
         click.echo(
