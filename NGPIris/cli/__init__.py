@@ -606,7 +606,10 @@ def delete_bucket(
     "-hq",
     "--hard-quota",
     type=(int, Unit),
-    help="Edit the hard quota of the bucket.",
+    help="Edit the hard quota of the bucket. When entering a hard quota make "
+    "sure to enter the size as an integer and then the unit "
+    + str(Unit.__args__)
+    + " with whitespace inbetween. For example: 1 TB or 36 GB",
 )
 @click.option(
     "-n",
@@ -682,6 +685,8 @@ def modify_bucket(
         if value:
             options[key] = value
 
+    diff = {"before": before, "after": options}
+
     if not dry_run:
         hcp_h.modify_bucket(bucket, options)
     else:
@@ -690,8 +695,9 @@ def modify_bucket(
             + bucket
             + '"'
             + " in to have the following values:"
-            +
         )
+
+    click.echo(tabulate(diff, headers="keys"))
 
 
 @cli.command(
