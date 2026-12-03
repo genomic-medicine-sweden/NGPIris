@@ -188,4 +188,96 @@ def to_ModifyBucketOptionsTHQ(
     return ModifyBucketOptionsTHQ(from_ModifyBucketOptions_to_dict(options))  # pyright: ignore[reportArgumentType]
 
 
+# GET Response types -------------------------------------------------
+
+
+class GETResponseData(TypedDict):
+    """
+    Super type for all :py:class:`TypedDict` sub types that are GET responses.
+    """
+
+
+class NamespaceInformation(GETResponseData):
+    """
+    The response for making a GET request at an enpoint like this:
+    ``/namespaces/[name of bucket here]/``.
+    """
+
+    aclsUsage: str
+    allowPermissionAndOwnershipChanges: bool
+    appendEnabled: bool
+    atimeSynchronizationEnabled: bool
+    authAndAnonymousMinimumPermissions: dict
+    authMinimumPermissions: dict
+    authUsersAlwaysGrantedAllPermissions: bool
+    customMetadataIndexingEnabled: bool
+    customMetadataValidationEnabled: bool
+    description: str
+    directoryUsage: str
+    dpl: str
+    enterpriseMode: bool
+    hardQuota: str
+    indexingDefault: bool
+    indexingEnabled: bool
+    multipartUploadAutoAbortDays: int
+    name: str
+    optimizedFor: str
+    owner: str
+    ownerType: str
+    replicationEnabled: bool
+    retentionType: str
+    s3UnversionedOverwrite: bool
+    searchEnabled: bool
+    serviceRemoteSystemRequests: bool
+    softQuota: int
+    tags: dict
+
+
+class AllNamespaces(GETResponseData):
+    """
+    The response for making a GET request at an enpoint like this:
+    ``/namespaces/``.
+    """
+
+    name: list[str]
+
+
+UserAccountRolesLierals = Literal[
+    "ADMINISTRATOR",
+    "MONITOR",
+    "SECURITY",
+    "COMPLIANCE",
+    "SERVICE",
+    "SEARCH",
+]
+
+
+class _UserAccountRoles(TypedDict):
+    role: list[UserAccountRolesLierals]
+
+
+class UserAccount(GETResponseData):
+    """
+    The response for making a GET request at an enpoint like this:
+    ``/userAccounts/[username here]/``.
+    """
+
+    allowNamespaceManagement: bool
+    description: str
+    enabled: bool
+    forcePasswordChange: bool
+    fullName: str
+    roles: _UserAccountRoles
+    username: str
+
+
+class AllUserAccounts(GETResponseData):
+    """
+    The response for making a GET request at an enpoint like this:
+    ``/userAccounts/``.
+    """
+
+    username: list[str]
+
+
 # -------------------------------------------------
