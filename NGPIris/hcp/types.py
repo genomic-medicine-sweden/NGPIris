@@ -62,13 +62,16 @@ class POSTRequestData(TypedDict):
     """
 
 
+Unit = Literal["GB", "TB"]
+
+
 class HardQuotaString(TypedDict):
     """
     Type for modelling the hard quota string.
     """
 
     size: int
-    unit: Literal["GB", "TB"]
+    unit: Unit
 
 
 class ModifyBucketOptions(POSTRequestData, total=False):
