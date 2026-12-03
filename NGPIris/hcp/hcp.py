@@ -244,6 +244,8 @@ class HCPHandler:
                 use_threads=True,
             )
 
+    # ---------------------------- MAPI methods ----------------------------
+
     def get_MAPI_request(self, path_extension: str = "") -> GETResponseData:
         """
         Make a GET request to the HCP in order to use the builtin MAPI.
@@ -281,6 +283,23 @@ class HCPHandler:
             post_data_wrapper=post_data_wrapper,
         )
 
+    # ---------------------------- Common MAPI methods -------------------------
+    def _get_all_namespaces(self) -> AllNamespaces:
+        return self.get_MAPI_request("/namespaces")  # pyright: ignore[reportReturnType]
+
+    def _get_namespace_information(self, bucket: str) -> NamespaceInformation:
+        return self.get_MAPI_request("/namespaces/" + bucket)  # pyright: ignore[reportReturnType]
+
+    def _get_all_user_accounts(self) -> AllUserAccounts:
+        return self.get_MAPI_request("/userAccounts/")  # pyright: ignore[reportReturnType]
+
+    def _get_user_account(self, username: str) -> UserAccount:
+        return self.get_MAPI_request(  # pyright: ignore[reportReturnType]
+            "/userAccounts/" + username
+        )
+
+    # ---------------------------- Private methods ----------------------------
+
     def _get_mounted_bucket(self) -> str:
         if not self.bucket_name:
             msg = "No bucket is mounted"
@@ -295,10 +314,7 @@ class HCPHandler:
 
         :return: List of users on the tenant
         """
-        all_user_accounts: AllUserAccounts = self.get_MAPI_request(
-            "/userAccounts/"
-        )  # pyright: ignore[reportAssignmentType]
-        return all_user_accounts.get("username", [])
+        return self._get_all_user_accounts().get("username", [])
 
     def get_user_roles(self, username: str) -> list[UserAccountRolesLierals]:
         """
@@ -308,10 +324,7 @@ class HCPHandler:
 
         :return: List of roles the user has
         """
-        user_accounts: UserAccount = self.get_MAPI_request(  # pyright: ignore[reportAssignmentType]
-            "/userAccounts/" + username
-        )
-        return user_accounts.get("roles").get("role")
+        return self._get_user_account(username).get("roles").get("role")
 
     def is_user_admin(self, username: str) -> bool:
         """
@@ -450,16 +463,14 @@ class HCPHandler:
 
         :return: A list of buckets and their statistics
         """
-        response: AllNamespaces = self.get_MAPI_request("/namespaces")  # pyright: ignore[reportAssignmentType]
+        response = self._get_all_namespaces()
         buckets: list[str] = response["name"]
         output_list = []
         for bucket in buckets:
             stats = self.get_MAPI_request(
                 "/namespaces/" + bucket + "/statistics"
             )
-            init_bucket_information: NamespaceInformation = (
-                self.get_MAPI_request("/namespaces/" + bucket)
-            )  # pyright: ignore[reportAssignmentType]
+            init_bucket_information = self._get_namespace_information(bucket)
 
             base = {"Bucket": bucket}
 
