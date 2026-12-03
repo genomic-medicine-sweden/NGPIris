@@ -669,9 +669,9 @@ def modify_bucket(
         ("description", description),
         ("name", name),
         ("owner", owner),
-        ("replication_enabled", replication_enabled),
-        ("search_enabled", search_enabled),
-        ("soft_quota", soft_quota),
+        ("replicationEnabled", replication_enabled),
+        ("searchEnabled", search_enabled),
+        ("softQuota", soft_quota),
     ]
     if hard_quota:
         hard_quota_string: HardQuotaString = {
