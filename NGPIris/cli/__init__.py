@@ -601,6 +601,7 @@ def delete_bucket(
     "-d",
     "--description",
     help="Edit description of the bucket.",
+    type=str,
 )
 @click.option(
     "-hq",
@@ -615,11 +616,13 @@ def delete_bucket(
     "-n",
     "--name",
     help="Edit name of the bucket.",
+    type=str,
 )
 @click.option(
     "-o",
     "--owner",
     help="Edit the owner of the bucket.",
+    type=str,
 )
 @click.option(
     "-re",
@@ -685,7 +688,18 @@ def modify_bucket(
         if value:
             options[key] = value
 
-    diff = {"before": before, "after": options}
+    option_keys, before_new, options_new = ([], [], [])
+    for key, value in options.items():
+        if key in before:
+            option_keys.append(key)
+            before_new.append(before[key])
+            options_new.append(value)
+
+    diff = {
+        "Option": option_keys,
+        "Before": before_new,
+        "After": options_new,
+    }
 
     if not dry_run:
         hcp_h.modify_bucket(bucket, options)
