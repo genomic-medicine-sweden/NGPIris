@@ -24,7 +24,12 @@ from NGPIris.hcp.exceptions import (
     IsFolderObjectError,
     ObjectDoesNotExistError,
 )
-from NGPIris.hcp.types import ModifyBucketOptions, NamespaceInformation, Unit
+from NGPIris.hcp.types import (
+    HardQuotaString,
+    ModifyBucketOptions,
+    NamespaceInformation,
+    Unit,
+)
 from NGPIris.utils.utils import base64_hashing, md5_hashing
 
 if TYPE_CHECKING:
@@ -656,7 +661,27 @@ def modify_bucket(
     """ """
     hcp_h: HCPHandler = create_HCPHandler(context)
     before = hcp_h._get_namespace_information(bucket)
-    options: ModifyBucketOptions = {}  # Implement this!!
+
+    keys_values: list[tuple[str, str | int | HardQuotaString | None]] = [
+        ("description", description),
+        ("name", name),
+        ("owner", owner),
+        ("replication_enabled", replication_enabled),
+        ("search_enabled", search_enabled),
+        ("soft_quota", soft_quota),
+    ]
+    if hard_quota:
+        hard_quota_string: HardQuotaString = {
+            "size": hard_quota[0],
+            "unit": hard_quota[1],
+        }
+        keys_values.append(("hard_quota", hard_quota_string))
+
+    options: ModifyBucketOptions = {}
+    for key, value in keys_values:
+        if value:
+            options[key] = value
+
     if not dry_run:
         hcp_h.modify_bucket(bucket, options)
     else:
@@ -665,7 +690,7 @@ def modify_bucket(
             + bucket
             + '"'
             + " in to have the following values:"
-            + values
+            +
         )
 
 
