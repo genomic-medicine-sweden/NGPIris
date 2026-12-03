@@ -50,8 +50,14 @@ from NGPIris.hcp.helpers import (
     raise_path_error,
 )
 from NGPIris.hcp.types import (
+    AllNamespaces,
+    AllUserAccounts,
+    GETResponseData,
     ModifyBucketOptions,
+    NamespaceInformation,
     POSTRequestDataWrapper,
+    UserAccount,
+    UserAccountRolesLierals,
 )
 from NGPIris.parse_credentials import CredentialsHandler
 from NGPIris.utils.deprecation import _add_deprecation_in_doc_string
@@ -238,7 +244,7 @@ class HCPHandler:
                 use_threads=True,
             )
 
-    def get_MAPI_request(self, path_extension: str = "") -> dict:
+    def get_MAPI_request(self, path_extension: str = "") -> GETResponseData:
         """
         Make a GET request to the HCP in order to use the builtin MAPI.
 
@@ -289,9 +295,12 @@ class HCPHandler:
 
         :return: List of users on the tenant
         """
-        return self.get_MAPI_request("/userAccounts").get("username", [])
+        all_user_accounts: AllUserAccounts = self.get_MAPI_request(
+            "/userAccounts/"
+        )  # pyright: ignore[reportAssignmentType]
+        return all_user_accounts.get("username", [])
 
-    def get_user_roles(self, username: str) -> list[str]:
+    def get_user_roles(self, username: str) -> list[UserAccountRolesLierals]:
         """
         Get the user roles for a given user on the tenant.
 
@@ -299,11 +308,10 @@ class HCPHandler:
 
         :return: List of roles the user has
         """
-        return (
-            self.get_MAPI_request("/userAccounts/" + username)
-            .get("roles", {})
-            .get("role")
+        user_accounts: UserAccount = self.get_MAPI_request(  # pyright: ignore[reportAssignmentType]
+            "/userAccounts/" + username
         )
+        return user_accounts.get("roles").get("role")
 
     def is_user_admin(self, username: str) -> bool:
         """
@@ -442,14 +450,16 @@ class HCPHandler:
 
         :return: A list of buckets and their statistics
         """
-        response = self.get_MAPI_request("/namespaces")
+        response: AllNamespaces = self.get_MAPI_request("/namespaces")  # pyright: ignore[reportAssignmentType]
         buckets: list[str] = response["name"]
         output_list = []
         for bucket in buckets:
             stats = self.get_MAPI_request(
                 "/namespaces/" + bucket + "/statistics"
             )
-            bucket_information = self.get_MAPI_request("/namespaces/" + bucket)
+            init_bucket_information: NamespaceInformation = (
+                self.get_MAPI_request("/namespaces/" + bucket)
+            )  # pyright: ignore[reportAssignmentType]
 
             base = {"Bucket": bucket}
 
@@ -460,7 +470,7 @@ class HCPHandler:
             }
             bucket_information = {
                 re.sub(r"(?<=[a-z])([A-Z])", r" \1", k).capitalize(): _
-                for k, _ in bucket_information.items()
+                for k, _ in init_bucket_information.items()
             }
 
             stats["Ingested volume"] = str(
