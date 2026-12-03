@@ -588,6 +588,40 @@ def delete_bucket(
 
 @cli.command(
     section="Bucket commands",
+    short_help="Modify a bucket/namespace on the HCP.",
+)
+@click.argument("bucket")
+@click.option(
+    "-dr",
+    "--dry_run",
+    help=(
+        "Simulate the command execution without making actual changes. "
+        "Useful for testing and verification"
+    ),
+    is_flag=True,
+)
+@click.pass_context
+def modify_bucket(
+    context: Context,
+    bucket: str,
+    dry_run: bool,
+) -> None:
+    """ """
+    hcp_h: HCPHandler = create_HCPHandler(context)
+    if not dry_run:
+        pass
+    else:
+        click.echo(
+            'This command would have modified the bucket called "'
+            + bucket
+            + '"'
+            + " in to have the following values:"
+            + values
+        )
+
+
+@cli.command(
+    section="Bucket commands",
     short_help="List the available buckets/namespaces on the HCP.",
 )
 @click.option(
