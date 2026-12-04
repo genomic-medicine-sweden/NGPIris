@@ -3,6 +3,7 @@ line-length = 80
 
 extend-exclude = [
     "*.pyi",
+    "NGPIris/_vendor/*"
 ]
 
 [lint.flake8-annotations]
