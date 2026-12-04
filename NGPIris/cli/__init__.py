@@ -6,7 +6,6 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 import click
-from icecream import ic
 from tabulate import tabulate
 
 from NGPIris import HCPHandler
@@ -547,6 +546,8 @@ def create_bucket(
 ) -> None:
     """
     Create a bucket/namespace on the HCP.
+
+    BUCKET is the name for the new bucket.
     """
     hcp_h: HCPHandler = create_HCPHandler(context)
     if not dry_run:
@@ -580,6 +581,8 @@ def delete_bucket(
 ) -> None:
     """
     Delete a bucket/namespace on the HCP.
+
+    BUCKET is the name of the bucket to be deleted.
     """
     hcp_h: HCPHandler = create_HCPHandler(context)
     if not dry_run:
@@ -658,11 +661,14 @@ def modify_bucket(
     soft_quota: int | None,
     dry_run: bool,
 ) -> None:
-    """ """
+    """
+    Modify a bucket/namespace on the HCP. At least one of the options for this
+    command must be supplied in order to modify the bucket.
+
+    BUCKET is the name of the bucket to be modified.
+    """
     hcp_h: HCPHandler = create_HCPHandler(context)
     before = hcp_h._get_namespace_information(bucket)
-
-    ic(replication_enabled, search_enabled)
 
     keys_values: list[tuple[str, str | int | bool | HardQuotaString | None]] = [
         ("description", description),
@@ -682,8 +688,6 @@ def modify_bucket(
     for key, value in keys_values:
         if value is not None:
             options[key] = value
-
-    ic(options)
 
     option_keys, before_new, options_new = ([], [], [])
     for key, value in options.items():
