@@ -1,6 +1,5 @@
 from typing import Literal, overload
 
-from icecream import ic
 from requests import HTTPError, Response, get, post
 
 from NGPIris.hci.exceptions import (
