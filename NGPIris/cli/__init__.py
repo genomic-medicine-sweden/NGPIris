@@ -649,6 +649,12 @@ def delete_bucket(
     ),
     is_flag=True,
 )
+@click.option(
+    "-s",
+    "--silent",
+    help=("Silence the output of this command"),
+    is_flag=True,
+)
 @click.pass_context
 def modify_bucket(
     context: Context,
@@ -660,6 +666,7 @@ def modify_bucket(
     search_enabled: bool | None,
     soft_quota: int | None,
     dry_run: bool,
+    silent: bool,
 ) -> None:
     """
     Modify a bucket/namespace on the HCP. At least one of the options for this
@@ -704,17 +711,18 @@ def modify_bucket(
         "After": options_new,
     }
 
+    dry_run_msg = ""
     if not dry_run:
         hcp_h.modify_bucket(bucket, options)
     else:
-        click.echo(
+        dry_run_msg = (
             'This command would have modified the bucket called "'
             + bucket
             + '"'
-            + " in to have the following values:"
+            + " in to have the following values:\n"
         )
-
-    click.echo(tabulate(diff, headers="keys"))
+    if not silent:
+        click.echo(dry_run_msg + tabulate(diff, headers="keys"))
 
 
 @cli.command(
