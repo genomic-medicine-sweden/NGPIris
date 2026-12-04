@@ -1,11 +1,13 @@
 from typing import Literal, overload
 
+from icecream import ic
 from requests import HTTPError, Response, get, post
 
 from NGPIris.hci.exceptions import (
     DataSuppliedToGETError,
 )
 from NGPIris.hcp.exceptions import (
+    BadRequestError,
     IncorrectPostDataError,
     NotFoundError,
     NotSufficientPermissionsError,
@@ -47,12 +49,31 @@ def _handle_MAPI_response(response: Response, url: str) -> None:
     try:
         response.raise_for_status()
     except HTTPError as http_e:
-        if response.status_code == 403:  # noqa: PLR2004
-            msg = "You lack the sufficient permissions needed for your request"
-            raise NotSufficientPermissionsError(msg) from http_e
-        if response.status_code == 404:  # noqa: PLR2004
-            msg = "The request URL " + str(url) + " could not be found"
-            raise NotFoundError(msg) from http_e
+        status_code = response.status_code
+        match status_code:
+            case 400:
+                error_msg = response.headers.get("X-HCP-ErrorMessage")
+                msg = (
+                    (
+                        "The request was not accepted. The following error "
+                        "message was provided: " + error_msg
+                    )
+                    if error_msg
+                    else (
+                        "The request was not accepted. Unfortunately, no error "
+                        "message was provided"
+                    )
+                )
+                raise BadRequestError(msg)
+            case 403:
+                msg = (
+                    "You lack the sufficient permissions "
+                    "needed for your request"
+                )
+                raise NotSufficientPermissionsError(msg) from http_e
+            case 404:
+                msg = "The request URL " + str(url) + " could not be found"
+                raise NotFoundError(msg) from http_e
         raise
 
 
