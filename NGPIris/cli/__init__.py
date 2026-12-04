@@ -6,6 +6,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 import click
+from icecream import ic
 from tabulate import tabulate
 
 from NGPIris import HCPHandler
@@ -19,6 +20,7 @@ from NGPIris.cli.helpers import (
     render_objects_table,
 )
 from NGPIris.cli.sections import SectionedGroup
+from NGPIris.cli.types import HardQuotaOptionType
 from NGPIris.hcp.exceptions import (
     IsFileObjectError,
     IsFolderObjectError,
@@ -27,7 +29,6 @@ from NGPIris.hcp.exceptions import (
 from NGPIris.hcp.types import (
     HardQuotaString,
     ModifyBucketOptions,
-    NamespaceInformation,
     Unit,
 )
 from NGPIris.utils.utils import base64_hashing, md5_hashing
@@ -606,7 +607,8 @@ def delete_bucket(
 @click.option(
     "-hq",
     "--hard-quota",
-    type=(int, Unit),
+    # type=HardQuotaOptionType,
+    type=(int, click.Choice(Unit.__args__)),
     help="Edit the hard quota of the bucket. When entering a hard quota make "
     "sure to enter the size as an integer and then the unit "
     + str(Unit.__args__)
@@ -652,8 +654,8 @@ def modify_bucket(
     description: str | None,
     hard_quota: tuple[int, Unit] | None,
     owner: str | None,
-    replication_enabled: str | None,
-    search_enabled: str | None,
+    replication_enabled: bool | None,
+    search_enabled: bool | None,
     soft_quota: int | None,
     dry_run: bool,
 ) -> None:
@@ -661,7 +663,9 @@ def modify_bucket(
     hcp_h: HCPHandler = create_HCPHandler(context)
     before = hcp_h._get_namespace_information(bucket)
 
-    keys_values: list[tuple[str, str | int | HardQuotaString | None]] = [
+    ic(replication_enabled, search_enabled)
+
+    keys_values: list[tuple[str, str | int | bool | HardQuotaString | None]] = [
         ("description", description),
         ("owner", owner),
         ("replicationEnabled", replication_enabled),
@@ -673,19 +677,23 @@ def modify_bucket(
             "size": hard_quota[0],
             "unit": hard_quota[1],
         }
-        keys_values.append(("hard_quota", hard_quota_string))
+        keys_values.append(("hardQuota", hard_quota_string))
 
     options: ModifyBucketOptions = {}
     for key, value in keys_values:
-        if value:
+        if value is not None:
             options[key] = value
+
+    ic(options)
 
     option_keys, before_new, options_new = ([], [], [])
     for key, value in options.items():
         if key in before:
             option_keys.append(key)
             before_new.append(before[key])
-            options_new.append(value)
+            options_new.append(
+                str(value["size"]) + " " + value["unit"]  # pyright: ignore[reportIndexIssue]
+            ) if key == "hardQuota" else options_new.append(value)
 
     diff = {
         "Option": option_keys,
