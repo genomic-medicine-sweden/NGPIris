@@ -20,7 +20,7 @@ from NGPIris.cli.helpers import (
     render_objects_table,
 )
 from NGPIris.cli.sections import SectionedGroup
-from NGPIris.cli.types import HardQuotaOptionType
+from NGPIris.cli.types import TupleWithChoice
 from NGPIris.hcp.exceptions import (
     IsFileObjectError,
     IsFolderObjectError,
@@ -607,8 +607,7 @@ def delete_bucket(
 @click.option(
     "-hq",
     "--hard-quota",
-    # type=HardQuotaOptionType,
-    type=(int, click.Choice(Unit.__args__)),
+    type=TupleWithChoice([int, click.Choice(Unit.__args__)]),
     help="Edit the hard quota of the bucket. When entering a hard quota make "
     "sure to enter the size as an integer and then the unit "
     + str(Unit.__args__)
