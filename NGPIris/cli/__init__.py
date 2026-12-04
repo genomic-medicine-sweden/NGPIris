@@ -19,10 +19,16 @@ from NGPIris.cli.helpers import (
     render_objects_table,
 )
 from NGPIris.cli.sections import SectionedGroup
+from NGPIris.cli.types import TupleWithChoice
 from NGPIris.hcp.exceptions import (
     IsFileObjectError,
     IsFolderObjectError,
     ObjectDoesNotExistError,
+)
+from NGPIris.hcp.types import (
+    HardQuotaString,
+    ModifyBucketOptions,
+    Unit,
 )
 from NGPIris.utils.utils import base64_hashing, md5_hashing
 
@@ -540,6 +546,8 @@ def create_bucket(
 ) -> None:
     """
     Create a bucket/namespace on the HCP.
+
+    BUCKET is the name for the new bucket.
     """
     hcp_h: HCPHandler = create_HCPHandler(context)
     if not dry_run:
@@ -573,6 +581,8 @@ def delete_bucket(
 ) -> None:
     """
     Delete a bucket/namespace on the HCP.
+
+    BUCKET is the name of the bucket to be deleted.
     """
     hcp_h: HCPHandler = create_HCPHandler(context)
     if not dry_run:
@@ -584,6 +594,135 @@ def delete_bucket(
             + bucket
             + '"',
         )
+
+
+@cli.command(
+    section="Bucket commands",
+    short_help="Modify a bucket/namespace on the HCP.",
+)
+@click.argument("bucket")
+@click.option(
+    "-d",
+    "--description",
+    help="Edit description of the bucket.",
+    type=str,
+)
+@click.option(
+    "-hq",
+    "--hard-quota",
+    type=TupleWithChoice([int, click.Choice(Unit.__args__)]),
+    help="Edit the hard quota of the bucket. When entering a hard quota make "
+    "sure to enter the size as an integer and then the unit "
+    + str(Unit.__args__)
+    + " with whitespace inbetween. For example: 1 TB or 36 GB",
+)
+@click.option(
+    "-o",
+    "--owner",
+    help="Edit the owner of the bucket.",
+    type=str,
+)
+@click.option(
+    "-re",
+    "--replication-enabled",
+    help="Edit if replication should be enabled or not on the bucket.",
+    type=bool,
+)
+@click.option(
+    "-se",
+    "--search-enabled",
+    help="Edit if MQE search should be enabled or not on the bucket.",
+    type=bool,
+)
+@click.option(
+    "-sq",
+    "--soft-quota",
+    type=int,
+    help="Edit the soft quota of the bucket.",
+)
+@click.option(
+    "-dr",
+    "--dry_run",
+    help=(
+        "Simulate the command execution without making actual changes. "
+        "Useful for testing and verification"
+    ),
+    is_flag=True,
+)
+@click.option(
+    "-s",
+    "--silent",
+    help=("Silence the output of this command"),
+    is_flag=True,
+)
+@click.pass_context
+def modify_bucket(
+    context: Context,
+    bucket: str,
+    description: str | None,
+    hard_quota: tuple[int, Unit] | None,
+    owner: str | None,
+    replication_enabled: bool | None,
+    search_enabled: bool | None,
+    soft_quota: int | None,
+    dry_run: bool,
+    silent: bool,
+) -> None:
+    """
+    Modify a bucket/namespace on the HCP. At least one of the options for this
+    command must be supplied in order to modify the bucket.
+
+    BUCKET is the name of the bucket to be modified.
+    """
+    hcp_h: HCPHandler = create_HCPHandler(context)
+    before = hcp_h._get_namespace_information(bucket)
+
+    keys_values: list[tuple[str, str | int | bool | HardQuotaString | None]] = [
+        ("description", description),
+        ("owner", owner),
+        ("replicationEnabled", replication_enabled),
+        ("searchEnabled", search_enabled),
+        ("softQuota", soft_quota),
+    ]
+    if hard_quota:
+        hard_quota_string: HardQuotaString = {
+            "size": hard_quota[0],
+            "unit": hard_quota[1],
+        }
+        keys_values.append(("hardQuota", hard_quota_string))
+
+    options: ModifyBucketOptions = {}
+    for key, value in keys_values:
+        if value is not None:
+            options[key] = value
+
+    option_keys, before_new, options_new = ([], [], [])
+    for key, value in options.items():
+        if key in before:
+            option_keys.append(key)
+            before_new.append(before[key])
+            options_new.append(
+                str(value["size"]) + " " + value["unit"]  # pyright: ignore[reportIndexIssue]
+            ) if key == "hardQuota" else options_new.append(value)
+
+    diff = {
+        "Option": option_keys,
+        "Before": before_new,
+        "After": options_new,
+    }
+
+    dry_run_msg = ""
+    if not dry_run:
+        hcp_h.modify_bucket(bucket, options)
+    else:
+        dry_run_msg = (
+            'This command would have modified the bucket called "'
+            + bucket
+            + '"'
+            + " in to have the following values:\n"
+        )
+    if not silent:
+        click.echo(dry_run_msg + tabulate(diff, headers="keys"))
 
 
 @cli.command(
