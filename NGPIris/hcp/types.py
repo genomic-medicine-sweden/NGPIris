@@ -82,7 +82,7 @@ class ModifyBucketOptions(POSTRequestData, total=False):
     description: str
     fullyQualifiedName: str
     hardQuota: HardQuotaString
-    name: str
+    name: str  # A namespace cannot be renamed while the Hitachi API for Amazon S3 is enabled.  # noqa: E501
     owner: str
     replicationEnabled: bool
     searchEnabled: bool
@@ -101,7 +101,7 @@ class ModifyBucketOptionsTHQ(POSTRequestData, total=False):
     description: str
     fullyQualifiedName: str
     hardQuota: str
-    name: str
+    name: str  # A namespace cannot be renamed while the Hitachi API for Amazon S3 is enabled.  # noqa: E501
     owner: str
     replicationEnabled: bool
     searchEnabled: bool
