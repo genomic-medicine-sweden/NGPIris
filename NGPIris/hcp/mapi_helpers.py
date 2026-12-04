@@ -63,7 +63,7 @@ def _handle_MAPI_response(response: Response, url: str) -> None:
                         "message was provided"
                     )
                 )
-                raise BadRequestError(msg)
+                raise BadRequestError(msg) from http_e
             case 403:
                 msg = (
                     "You lack the sufficient permissions "
