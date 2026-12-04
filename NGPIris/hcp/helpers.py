@@ -5,12 +5,15 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 from tqdm import tqdm
-from types_boto3_s3.type_defs import (
+
+from NGPIris._vendor.types_boto3.types_boto3_s3.type_defs import (
     AccessControlPolicyTypeDef,
     DeleteObjectsOutputTypeDef,
     ResponseMetadataTypeDef,
 )
-
+from NGPIris.hci.exceptions import (
+    DataSuppliedToGETError,
+)
 from NGPIris.hcp.exceptions import (
     MetadataCouldNotBeFoundError,
     NoStatusCodeSuppliedError,

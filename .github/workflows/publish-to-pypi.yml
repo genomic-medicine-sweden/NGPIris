@@ -6,58 +6,64 @@ name: Upload Python Package
 on:
   release:
     types: [published]
-  workflow_dispatch: 
+  workflow_dispatch:
 
 permissions:
   contents: read
 
 jobs:
-  release-build:
-    name: Build and upload release artifact 
+  build:
     runs-on: ubuntu-latest
-
-    steps:
-      - uses: actions/checkout@v4
-
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.11"
-
-      - name: Build release distributions
-        run: |
-          pip install build
-          python -m build
-
-      - name: Upload distributions
-        uses: actions/upload-artifact@v4
-        with:
-          name: release-dists
-          path: dist/
-
-  pypi-publish:
-    name: Publish to PyPi
-    runs-on: ubuntu-latest
-    needs:
-      - release-build
     permissions:
-      # IMPORTANT: this permission is mandatory for trusted publishing
-      id-token: write
-
-    # Dedicated environments with protections for publishing are strongly recommended.
-    # For more information, see: https://docs.github.com/en/actions/deployment/targeting-different-environments/using-environments-for-deployment#deployment-protection-rules
-    environment:
-      name: Iris PyPi deployment
-      url: https://pypi.org/p/NGPIris
-
+      contents: read
     steps:
-      - name: Retrieve release distributions
-        uses: actions/download-artifact@v4
+      - name: Checkout
+        uses: actions/checkout@v7
         with:
-          name: release-dists
+          persist-credentials: false
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v9
+        with:
+          enable-cache: false
+
+      - name: Build
+        run: uv build
+
+      # Optional, but recommended: run smoke tests on distributions
+      - name: Smoke test (wheel)
+        run: uv run --isolated --no-project --with dist/*.whl tests/smoke_test.py
+      - name: Smoke test (source distribution)
+        run: uv run --isolated --no-project --with dist/*.tar.gz tests/smoke_test.py
+
+      - name: Upload distributions as artifacts
+        uses: actions/upload-artifact@v7
+        with:
+          name: dist
           path: dist/
 
-      - name: Publish release distributions to PyPI
-        uses: pypa/gh-action-pypi-publish@release/v1
+  publish:
+    needs:
+      - build
+    runs-on: ubuntu-latest
+    environment:
+      name: pypi
+    permissions:
+      id-token: write
+    steps:
+      - name: Install uv
+        uses: astral-sh/setup-uv@v9
         with:
-          packages-dir: dist/
-          password: ${{ secrets.PYPI_SECRET_TOKEN }}
+          enable-cache: false
+
+      - name: Download distributions artifact
+        uses: actions/download-artifact@v8
+        with:
+          name: dist
+          path: dist/
+
+      - name: Generate PEP 740 attestations
+        uses: astral-sh/attest-action@39b6ce43875c196a579e31635b11aa2a2036384a # v0.0.7
+
+      - name: Publish
+        run: uv publish

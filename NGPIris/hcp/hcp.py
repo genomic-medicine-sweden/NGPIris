@@ -17,14 +17,14 @@ from botocore.config import Config
 from botocore.exceptions import ClientError, EndpointConnectionError
 from parse import Result, parse
 from requests import post
-from types_boto3_s3.type_defs import (
+from typing_extensions import Generator  # noqa: UP035
+from urllib3 import disable_warnings
+
+from NGPIris._vendor.types_boto3.types_boto3_s3.type_defs import (
     DeleteTypeDef,
     GetBucketAclOutputTypeDef,
     GetObjectAclOutputTypeDef,
 )
-from typing_extensions import Generator  # noqa: UP035
-from urllib3 import disable_warnings
-
 from NGPIris.hcp.exceptions import (
     BucketForbiddenError,
     BucketNotFoundError,
