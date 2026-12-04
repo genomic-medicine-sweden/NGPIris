@@ -613,12 +613,6 @@ def delete_bucket(
     + " with whitespace inbetween. For example: 1 TB or 36 GB",
 )
 @click.option(
-    "-n",
-    "--name",
-    help="Edit name of the bucket.",
-    type=str,
-)
-@click.option(
     "-o",
     "--owner",
     help="Edit the owner of the bucket.",
@@ -657,7 +651,6 @@ def modify_bucket(
     bucket: str,
     description: str | None,
     hard_quota: tuple[int, Unit] | None,
-    name: str | None,
     owner: str | None,
     replication_enabled: str | None,
     search_enabled: str | None,
@@ -670,7 +663,6 @@ def modify_bucket(
 
     keys_values: list[tuple[str, str | int | HardQuotaString | None]] = [
         ("description", description),
-        ("name", name),
         ("owner", owner),
         ("replicationEnabled", replication_enabled),
         ("searchEnabled", search_enabled),
