@@ -11,9 +11,6 @@ from NGPIris._vendor.types_boto3.types_boto3_s3.type_defs import (
     DeleteObjectsOutputTypeDef,
     ResponseMetadataTypeDef,
 )
-from NGPIris.hci.exceptions import (
-    DataSuppliedToGETError,
-)
 from NGPIris.hcp.exceptions import (
     MetadataCouldNotBeFoundError,
     NoStatusCodeSuppliedError,
