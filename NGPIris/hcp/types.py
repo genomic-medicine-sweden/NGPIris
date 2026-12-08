@@ -284,6 +284,21 @@ class AllUserAccounts(GETResponseData):
     username: list[str]
 
 
+class BucketStatistics(GETResponseData):
+    """
+    The response for making a GET request at an endpoint like this:
+    ``/namespaces/[name of bucket here]/statistics/``.
+    """
+
+    customMetadataCount: int
+    customMetadataSize: int
+    ingestedVolume: int
+    objectCount: int
+    shredCount: int
+    shredSize: int
+    storageCapacityUsed: int
+
+
 # Other types -------------------------------------------------
 
 
@@ -298,7 +313,7 @@ class ListBucketsOutputMode(Enum):
         pass
 
 
-class BucketInformation(TypedDict):
+class Bucket(NamespaceInformation, BucketStatistics):
     pass
 
 
