@@ -26,6 +26,12 @@ class NotFoundError(Exception):
     """
 
 
+class IncorrectPostDataError(Exception):
+    """
+    The given request POST data is not correct.
+    """
+
+
 # -------------- Operation response exceptions --------------
 class MetadataCouldNotBeFoundError(Exception):
     """
@@ -67,6 +73,12 @@ class BucketNotFoundError(Exception):
 class BucketForbiddenError(Exception):
     """
     The credentials used do not have permission to reach this bucket.
+    """
+
+
+class UnknownBucketError(Exception):
+    """
+    An unknown error when connecting to the bucket occurred.
     """
 
 
