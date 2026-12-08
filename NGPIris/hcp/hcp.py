@@ -55,7 +55,6 @@ from NGPIris.hcp.types import (
     Bucket,
     BucketStatistics,
     GETResponseData,
-    ListBucketsOutputMode,
     ModifyBucketOptions,
     NamespaceInformation,
     POSTRequestDataWrapper,
