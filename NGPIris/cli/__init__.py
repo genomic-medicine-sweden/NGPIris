@@ -1,11 +1,14 @@
 # ruff: noqa: SLF001  # noqa: N999
 
+import re
 import sys
 from json import dump
 from pathlib import Path
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, OrderedDict
 
 import click
+from bitmath import SI, Byte, TiB
+from bitmath import parse_string as bitmath_parse
 from tabulate import tabulate
 
 from NGPIris import HCPHandler
@@ -27,6 +30,7 @@ from NGPIris.hcp.exceptions import (
 )
 from NGPIris.hcp.types import (
     HardQuotaString,
+    ListBucketsOutputMode,
     ModifyBucketOptions,
     Unit,
 )
@@ -734,22 +738,102 @@ def modify_bucket(
     "--output_mode",
     help="Choose how verbose the output should",
     type=click.Choice(
-        HCPHandler.ListBucketsOutputMode,
+        ListBucketsOutputMode,
         case_sensitive=False,
     ),
-    default=HCPHandler.ListBucketsOutputMode.EXTENDED,
+    default=ListBucketsOutputMode.EXTENDED,
 )
 @click.pass_context
-def list_buckets(
-    context: Context, output_mode: HCPHandler.ListBucketsOutputMode
-) -> None:
+def list_buckets(context: Context, output_mode: ListBucketsOutputMode) -> None:
     """
     List the available buckets/namespaces on the HCP.
     """
     hcp_h: HCPHandler = create_HCPHandler(context)
+
+    buckets_all_information = hcp_h.list_buckets()
+
+    output_list = []
+    for bucket in buckets_all_information:
+        # Turn headers from camelCase to human readable text
+        bucket_ = {
+            re.sub(r"(?<=[a-z])([A-Z])", r" \1", k).capitalize(): _
+            for k, _ in bucket.items()
+        }
+
+        bucket_["Ingested volume"] = str(
+            Byte(bucket_["Ingested volume"]).best_prefix(SI)
+        )
+
+        storage_capacity_used_bytes = Byte(
+            bucket_["Storage capacity used"]
+        ).best_prefix(SI)
+        bucket_["Storage capacity used"] = str(storage_capacity_used_bytes)
+
+        hard_quota_bytes = bitmath_parse(bucket_["Hard quota"]).best_prefix(SI)
+        bucket_["Hard quota"] = str(hard_quota_bytes)
+
+        bucket_["Soft quota (%)"] = bucket_["Soft quota"]
+        del bucket_["Soft quota"]
+
+        extra_info = {
+            "Storage capacity used (%)": round(
+                storage_capacity_used_bytes / hard_quota_bytes, 3
+            )
+            * 100
+        }
+
+        fields = bucket_ | extra_info
+
+        match output_mode:
+            case ListBucketsOutputMode.FULL:
+                output_list.append(fields)
+
+            case ListBucketsOutputMode.EXTENDED:
+                field_order = [
+                    "Name",
+                    "Ingested volume",
+                    "Storage capacity used",
+                    "Hard quota",
+                    "Storage capacity used (%)",
+                    "Soft quota (%)",
+                    "Object count",
+                    "Owner",
+                    "Description",
+                ]
+
+                output_list.append(
+                    OrderedDict((field, fields[field]) for field in field_order)
+                )
+
+            case ListBucketsOutputMode.SIMPLE:
+                field_order = [
+                    "Name",
+                    "Storage capacity used",
+                    "Hard quota",
+                    "Storage capacity used (%)",
+                    "Owner",
+                    "Description",
+                ]
+                output_list.append(
+                    OrderedDict((field, fields[field]) for field in field_order)
+                )
+
+            case ListBucketsOutputMode.MINIMAL:
+                field_order = [
+                    "Name",
+                    "Storage capacity used (%)",
+                    "Object count",
+                ]
+                output_list.append(
+                    OrderedDict((field, fields[field]) for field in field_order)
+                )
+
+            case ListBucketsOutputMode.BUCKET_ONLY:
+                output_list.append({"Name": bucket["name"]})
+
     click.echo(
         tabulate(
-            hcp_h.list_buckets(output_mode),
+            output_list,
             headers="keys",
             disable_numparse=True,
         )
