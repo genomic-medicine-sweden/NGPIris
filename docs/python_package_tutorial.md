@@ -14,7 +14,15 @@ In this tutorial, we will describe some ways of using {py:mod}`NGPIris` two prim
 This tutorial will feature code examples and, for your convenience, we will also include a dropdown box containing datatypes and class information that are relevant for each example. For the full documentation, see [](package_docs).
 :::
 
-## {term}`NGPr`/{term}`HCP` examples
+## {term}`NGPr`/{term}`HCP` examples and best practices
+
+When working with the {term}`NGPr` using {py:mod}`NGPIris`, we will use the {py:class}`~NGPIris.HCPHandler` class. The constructor for {py:class}`~NGPIris.HCPHandler` has one required argument called {py:obj}`credentials`. This argument can either be a file path as a {py:type}`str` or the {term}`NGPr` credentials as a {py:type}`dict[str, str]`. In our examples that follow, we will be passing the credentials path as a {py:type}`str`.
+
+(parse-creds)=
+
+### Parsing credentials
+
+In order to check that our credentials are successfully parsed, the following code snippet should not raise any errors when run:
 
 :::{code} python
 from NGPIris import HCPHandler
@@ -35,7 +43,28 @@ hcp_h = HCPHandler("path/to/credentials.json")
 
 :::
 
-## {term}`NGPi`/{term}`HCI` examples
+### Listing buckets and objects
+
+After [making sure that our credentials are correct](#parse-creds), the next step is to see what buckets are available to us and also what they contain.
+
+```{literalinclude} tutorial_code_snipets/bucket_and_object_listing.py
+
+```
+
+:::{dropdown} Show datatypes and classes
+:animate: fade-in-slide-down
+:icon: code
+:color: primary
+
+```{eval-rst}
+.. autoclass:: NGPIris.HCPHandler
+  :no-index:
+  :no-index-entry:
+```
+
+:::
+
+## {term}`NGPi`/{term}`HCI` examples and best practices
 
 :::{code} python
 from NGPIris import HCIHandler
