@@ -30,6 +30,14 @@ build-backend = "uv_build"
 module-name = "NGPIris"
 module-root = ""
 
+[tool.uv.workspace]
+members = [
+    "NGPIris/_vendor/types_boto3",
+]
+
+[tool.uv.sources]
+types-boto3-custom = { workspace = true }
+
 [tool.pytest.ini_options]
 pythonpath = [
     "."
@@ -54,6 +62,7 @@ dev = [
     "sphinx-click>=6.2.0",
     "sphinx-design>=0.7.0",
     "sphinx>=9.1.0",
+    "types-boto3-custom",
 ]
 
 [project.scripts]
