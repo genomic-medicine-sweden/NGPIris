@@ -57,7 +57,6 @@ from NGPIris.hcp.types import (
     NamespaceInformation,
     POSTRequestDataWrapper,
     UserAccount,
-    UserAccountRolesLierals,
 )
 from NGPIris.parse_credentials import CredentialsHandler
 from NGPIris.utils.deprecation import _add_deprecation_in_doc_string
