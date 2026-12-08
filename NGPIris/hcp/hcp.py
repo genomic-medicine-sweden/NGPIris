@@ -15,6 +15,7 @@ from boto3 import client
 from boto3.s3.transfer import TransferConfig
 from botocore.config import Config
 from botocore.exceptions import ClientError, EndpointConnectionError
+from icecream import ic
 from parse import Result, parse
 from requests import post
 from typing_extensions import Generator  # noqa: UP035
@@ -52,14 +53,15 @@ from NGPIris.hcp.mapi_helpers import make_MAPI_request
 from NGPIris.hcp.types import (
     AllNamespaces,
     AllUserAccounts,
-    BucketInformation,
+    Bucket,
+    BucketStatistics,
     GETResponseData,
     ListBucketsOutputMode,
     ModifyBucketOptions,
     NamespaceInformation,
     POSTRequestDataWrapper,
     UserAccount,
-    UserAccountRolesLierals,
+    UserAccountRolesLiterals,
 )
 from NGPIris.parse_credentials import CredentialsHandler
 from NGPIris.utils.deprecation import _add_deprecation_in_doc_string
@@ -300,6 +302,9 @@ class HCPHandler:
             "/userAccounts/" + username
         )
 
+    def _get_namespace_statistics(self, bucket: str) -> BucketStatistics:
+        return self.get_MAPI_request("/namespaces/" + bucket + "/statistics")  # pyright: ignore[reportReturnType]
+
     # ---------------------------- Private methods ----------------------------
 
     def _get_mounted_bucket(self) -> str:
@@ -318,7 +323,7 @@ class HCPHandler:
         """
         return self._get_all_user_accounts().get("username", [])
 
-    def get_user_roles(self, username: str) -> list[UserAccountRolesLierals]:
+    def get_user_roles(self, username: str) -> list[UserAccountRolesLiterals]:
         """
         Get the user roles for a given user on the tenant.
 
@@ -448,10 +453,7 @@ class HCPHandler:
             POSTRequestDataWrapper(options, ModifyBucketOptions),
         )
 
-    def list_buckets(
-        self,
-        output_mode: ListBucketsOutputMode = ListBucketsOutputMode.EXTENDED,
-    ) -> list[dict[str, Any]]:  # -> list[BucketInformation]:
+    def list_buckets(self) -> list[Bucket]:
         """
         List all available buckets at endpoint along with statistics for each
         bucket.
@@ -462,103 +464,10 @@ class HCPHandler:
         buckets: list[str] = response["name"]
         output_list = []
         for bucket in buckets:
-            stats = self.get_MAPI_request(
-                "/namespaces/" + bucket + "/statistics"
-            )
-            init_bucket_information = self._get_namespace_information(bucket)
+            stats = self._get_namespace_statistics(bucket)
+            bucket_information = self._get_namespace_information(bucket)
+            output_list.append(Bucket({**bucket_information, **stats}))
 
-            base = {"Bucket": bucket}
-
-            # Turn headers from camelCase to human readable text
-            stats = {
-                re.sub(r"(?<=[a-z])([A-Z])", r" \1", k).capitalize(): _
-                for k, _ in stats.items()
-            }
-            bucket_information = {
-                re.sub(r"(?<=[a-z])([A-Z])", r" \1", k).capitalize(): _
-                for k, _ in init_bucket_information.items()
-            }
-
-            stats["Ingested volume"] = str(
-                Byte(stats["Ingested volume"]).best_prefix(SI)
-            )
-
-            storage_capacity_used_bytes = Byte(
-                stats["Storage capacity used"]
-            ).best_prefix(SI)
-            stats["Storage capacity used"] = str(storage_capacity_used_bytes)
-
-            hard_quota_bytes = bitmath_parse(
-                bucket_information["Hard quota"]
-            ).best_prefix(SI)
-            bucket_information["Hard quota"] = str(hard_quota_bytes)
-
-            bucket_information["Soft quota (%)"] = bucket_information[
-                "Soft quota"
-            ]
-            del bucket_information["Soft quota"]
-
-            extra_info = {
-                "Storage capacity used (%)": round(
-                    storage_capacity_used_bytes / hard_quota_bytes, 3
-                )
-                * 100
-            }
-
-            fields = base | stats | bucket_information | extra_info
-
-            match output_mode:
-                case ListBucketsOutputMode.FULL:
-                    output_list.append(fields)
-
-                case ListBucketsOutputMode.EXTENDED:
-                    field_order = [
-                        "Bucket",
-                        "Ingested volume",
-                        "Storage capacity used",
-                        "Hard quota",
-                        "Storage capacity used (%)",
-                        "Soft quota (%)",
-                        "Object count",
-                        "Owner",
-                        "Description",
-                    ]
-
-                    output_list.append(
-                        OrderedDict(
-                            (field, fields[field]) for field in field_order
-                        )
-                    )
-
-                case ListBucketsOutputMode.SIMPLE:
-                    field_order = [
-                        "Bucket",
-                        "Storage capacity used",
-                        "Hard quota",
-                        "Storage capacity used (%)",
-                        "Owner",
-                        "Description",
-                    ]
-                    output_list.append(
-                        OrderedDict(
-                            (field, fields[field]) for field in field_order
-                        )
-                    )
-
-                case ListBucketsOutputMode.MINIMAL:
-                    field_order = [
-                        "Bucket",
-                        "Storage capacity used (%)",
-                        "Object count",
-                    ]
-                    output_list.append(
-                        OrderedDict(
-                            (field, fields[field]) for field in field_order
-                        )
-                    )
-
-                case ListBucketsOutputMode.BUCKET_ONLY:
-                    output_list.append(base)
         return output_list
 
     # ---------------------------- Object primitive methods --------------------
