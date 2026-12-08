@@ -1,8 +1,5 @@
 from dataclasses import dataclass
-from enum import Enum
-from typing import TYPE_CHECKING, Any, Literal, OrderedDict, TypedDict, TypeIs
-
-from icecream import ic
+from typing import TYPE_CHECKING, Any, Literal, TypedDict, TypeIs
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -305,7 +302,10 @@ class BucketStatistics(GETResponseData):
 
 
 class Bucket(NamespaceInformation, BucketStatistics):
-    pass
+    """
+    A :py:class:`TypedDict` that combines the elements of
+    :py:class:`NamespaceInformation` and :py:class:`BucketStatistics`.
+    """
 
 
 # -------------------------------------------------

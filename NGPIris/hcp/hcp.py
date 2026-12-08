@@ -1,5 +1,4 @@
 import re
-from collections import OrderedDict
 from configparser import ConfigParser
 from enum import Enum
 from pathlib import Path
@@ -9,8 +8,7 @@ from urllib.parse import unquote
 from warnings import deprecated
 from xml.etree import ElementTree as ET
 
-from bitmath import SI, Byte, TiB
-from bitmath import parse_string as bitmath_parse
+from bitmath import Byte, TiB
 from boto3 import client
 from boto3.s3.transfer import TransferConfig
 from botocore.config import Config

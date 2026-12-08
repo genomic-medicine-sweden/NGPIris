@@ -2,14 +2,14 @@
 
 import re
 import sys
+from collections import OrderedDict
 from json import dump
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, OrderedDict
+from typing import TYPE_CHECKING, Any
 
 import click
-from bitmath import SI, Byte, TiB
+from bitmath import SI, Byte
 from bitmath import parse_string as bitmath_parse
-from icecream import ic
 from tabulate import tabulate
 
 from NGPIris import HCPHandler
