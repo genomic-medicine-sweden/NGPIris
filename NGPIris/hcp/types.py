@@ -1,4 +1,5 @@
 from dataclasses import dataclass
+from enum import Enum
 from typing import TYPE_CHECKING, Any, Literal, TypedDict, TypeIs
 
 if TYPE_CHECKING:
@@ -186,6 +187,21 @@ def to_ModifyBucketOptionsTHQ(
     *unorthodox* approach.
     """
     return ModifyBucketOptionsTHQ(from_ModifyBucketOptions_to_dict(options))  # pyright: ignore[reportArgumentType]
+
+
+# Other types -------------------------------------------------
+
+
+class ListBucketsOutputMode(Enum):
+    FULL = "full"
+    EXTENDED = "extended"
+    SIMPLE = "simple"
+    MINIMAL = "minimal"
+    BUCKET_ONLY = "bucket_only"
+
+
+class BucketInformation(TypedDict):
+    pass
 
 
 # -------------------------------------------------

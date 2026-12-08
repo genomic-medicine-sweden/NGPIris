@@ -50,6 +50,8 @@ from NGPIris.hcp.helpers import (
     raise_path_error,
 )
 from NGPIris.hcp.types import (
+    BucketInformation,
+    ListBucketsOutputMode,
     ModifyBucketOptions,
     POSTRequestDataWrapper,
 )
@@ -425,17 +427,10 @@ class HCPHandler:
             POSTRequestDataWrapper(options, ModifyBucketOptions),
         )
 
-    class ListBucketsOutputMode(Enum):
-        FULL = "full"
-        EXTENDED = "extended"
-        SIMPLE = "simple"
-        MINIMAL = "minimal"
-        BUCKET_ONLY = "bucket_only"
-
     def list_buckets(
         self,
         output_mode: ListBucketsOutputMode = ListBucketsOutputMode.EXTENDED,
-    ) -> list[dict[str, Any]]:
+    ) -> list[dict[str, Any]]:  # -> list[BucketInformation]:
         """
         List all available buckets at endpoint along with statistics for each
         bucket.
@@ -492,10 +487,10 @@ class HCPHandler:
             fields = base | stats | bucket_information | extra_info
 
             match output_mode:
-                case HCPHandler.ListBucketsOutputMode.FULL:
+                case ListBucketsOutputMode.FULL:
                     output_list.append(fields)
 
-                case HCPHandler.ListBucketsOutputMode.EXTENDED:
+                case ListBucketsOutputMode.EXTENDED:
                     field_order = [
                         "Bucket",
                         "Ingested volume",
@@ -514,7 +509,7 @@ class HCPHandler:
                         )
                     )
 
-                case HCPHandler.ListBucketsOutputMode.SIMPLE:
+                case ListBucketsOutputMode.SIMPLE:
                     field_order = [
                         "Bucket",
                         "Storage capacity used",
@@ -529,7 +524,7 @@ class HCPHandler:
                         )
                     )
 
-                case HCPHandler.ListBucketsOutputMode.MINIMAL:
+                case ListBucketsOutputMode.MINIMAL:
                     field_order = [
                         "Bucket",
                         "Storage capacity used (%)",
@@ -541,7 +536,7 @@ class HCPHandler:
                         )
                     )
 
-                case HCPHandler.ListBucketsOutputMode.BUCKET_ONLY:
+                case ListBucketsOutputMode.BUCKET_ONLY:
                     output_list.append(base)
         return output_list
 
