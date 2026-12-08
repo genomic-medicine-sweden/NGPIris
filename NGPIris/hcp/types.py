@@ -245,7 +245,7 @@ class AllNamespaces(GETResponseData):
     name: list[str]
 
 
-UserAccountRolesLierals = Literal[
+UserAccountRolesLiterals = Literal[
     "ADMINISTRATOR",
     "MONITOR",
     "SECURITY",
@@ -256,7 +256,7 @@ UserAccountRolesLierals = Literal[
 
 
 class _UserAccountRoles(TypedDict):
-    role: list[UserAccountRolesLierals]
+    role: list[UserAccountRolesLiterals]
 
 
 class UserAccount(GETResponseData):
