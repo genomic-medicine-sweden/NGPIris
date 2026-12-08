@@ -1,6 +1,8 @@
 from dataclasses import dataclass
 from enum import Enum
-from typing import TYPE_CHECKING, Any, Literal, TypedDict, TypeIs
+from typing import TYPE_CHECKING, Any, Literal, OrderedDict, TypedDict, TypeIs
+
+from icecream import ic
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -300,17 +302,6 @@ class BucketStatistics(GETResponseData):
 
 
 # Other types -------------------------------------------------
-
-
-class ListBucketsOutputMode(Enum):
-    FULL = "full"
-    EXTENDED = "extended"
-    SIMPLE = "simple"
-    MINIMAL = "minimal"
-    BUCKET_ONLY = "bucket_only"
-
-    def field_order(self) -> list[str]:
-        pass
 
 
 class Bucket(NamespaceInformation, BucketStatistics):
