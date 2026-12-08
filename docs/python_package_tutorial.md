@@ -60,6 +60,10 @@ After [making sure that our credentials are correct](#parse-creds), the next ste
 .. autoclass:: NGPIris.HCPHandler
   :no-index:
   :no-index-entry:
+
+.. automethod:: NGPIris.HCPHandler.list_buckets
+  :no-index:
+  :no-index-entry:
 ```
 
 :::
