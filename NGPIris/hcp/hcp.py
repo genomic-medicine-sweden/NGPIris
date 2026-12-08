@@ -15,7 +15,6 @@ from boto3 import client
 from boto3.s3.transfer import TransferConfig
 from botocore.config import Config
 from botocore.exceptions import ClientError, EndpointConnectionError
-from icecream import ic
 from parse import Result, parse
 from requests import post
 from typing_extensions import Generator  # noqa: UP035
