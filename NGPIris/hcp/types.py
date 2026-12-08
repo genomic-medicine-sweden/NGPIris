@@ -199,6 +199,9 @@ class ListBucketsOutputMode(Enum):
     MINIMAL = "minimal"
     BUCKET_ONLY = "bucket_only"
 
+    def field_order(self) -> list[str]:
+        pass
+
 
 class BucketInformation(TypedDict):
     pass
