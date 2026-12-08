@@ -57,6 +57,7 @@ from NGPIris.hcp.types import (
     NamespaceInformation,
     POSTRequestDataWrapper,
     UserAccount,
+    UserAccountRolesLiterals,
 )
 from NGPIris.parse_credentials import CredentialsHandler
 from NGPIris.utils.deprecation import _add_deprecation_in_doc_string
@@ -315,7 +316,7 @@ class HCPHandler:
         """
         return self._get_all_user_accounts().get("username", [])
 
-    def get_user_roles(self, username: str) -> list[UserAccountRolesLierals]:
+    def get_user_roles(self, username: str) -> list[UserAccountRolesLiterals]:
         """
         Get the user roles for a given user on the tenant.
 
