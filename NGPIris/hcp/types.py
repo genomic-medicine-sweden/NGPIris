@@ -203,7 +203,7 @@ class GETResponseData(TypedDict):
 
 class NamespaceInformation(GETResponseData):
     """
-    The response for making a GET request at an enpoint like this:
+    The response for making a GET request at an endpoint like this:
     ``/namespaces/[name of bucket here]/``.
     """
 
@@ -239,14 +239,14 @@ class NamespaceInformation(GETResponseData):
 
 class AllNamespaces(GETResponseData):
     """
-    The response for making a GET request at an enpoint like this:
+    The response for making a GET request at an endpoint like this:
     ``/namespaces/``.
     """
 
     name: list[str]
 
 
-UserAccountRolesLierals = Literal[
+UserAccountRolesLiterals = Literal[
     "ADMINISTRATOR",
     "MONITOR",
     "SECURITY",
@@ -257,12 +257,12 @@ UserAccountRolesLierals = Literal[
 
 
 class _UserAccountRoles(TypedDict):
-    role: list[UserAccountRolesLierals]
+    role: list[UserAccountRolesLiterals]
 
 
 class UserAccount(GETResponseData):
     """
-    The response for making a GET request at an enpoint like this:
+    The response for making a GET request at an endpoint like this:
     ``/userAccounts/[username here]/``.
     """
 
@@ -277,7 +277,7 @@ class UserAccount(GETResponseData):
 
 class AllUserAccounts(GETResponseData):
     """
-    The response for making a GET request at an enpoint like this:
+    The response for making a GET request at an endpoint like this:
     ``/userAccounts/``.
     """
 
