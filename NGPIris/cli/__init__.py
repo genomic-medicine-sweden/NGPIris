@@ -9,6 +9,7 @@ from typing import TYPE_CHECKING, Any, OrderedDict
 import click
 from bitmath import SI, Byte, TiB
 from bitmath import parse_string as bitmath_parse
+from icecream import ic
 from tabulate import tabulate
 
 from NGPIris import HCPHandler
@@ -22,7 +23,7 @@ from NGPIris.cli.helpers import (
     render_objects_table,
 )
 from NGPIris.cli.sections import SectionedGroup
-from NGPIris.cli.types import TupleWithChoice
+from NGPIris.cli.types import ListBucketsOutputMode, TupleWithChoice
 from NGPIris.hcp.exceptions import (
     IsFileObjectError,
     IsFolderObjectError,
@@ -30,7 +31,6 @@ from NGPIris.hcp.exceptions import (
 )
 from NGPIris.hcp.types import (
     HardQuotaString,
-    ListBucketsOutputMode,
     ModifyBucketOptions,
     Unit,
 )
@@ -783,53 +783,14 @@ def list_buckets(context: Context, output_mode: ListBucketsOutputMode) -> None:
         }
 
         fields = bucket_ | extra_info
+        if output_mode.field_order():
+            field_order = output_mode.field_order()
+        else:
+            field_order = fields.keys()
 
-        match output_mode:
-            case ListBucketsOutputMode.FULL:
-                output_list.append(fields)
-
-            case ListBucketsOutputMode.EXTENDED:
-                field_order = [
-                    "Name",
-                    "Ingested volume",
-                    "Storage capacity used",
-                    "Hard quota",
-                    "Storage capacity used (%)",
-                    "Soft quota (%)",
-                    "Object count",
-                    "Owner",
-                    "Description",
-                ]
-
-                output_list.append(
-                    OrderedDict((field, fields[field]) for field in field_order)
-                )
-
-            case ListBucketsOutputMode.SIMPLE:
-                field_order = [
-                    "Name",
-                    "Storage capacity used",
-                    "Hard quota",
-                    "Storage capacity used (%)",
-                    "Owner",
-                    "Description",
-                ]
-                output_list.append(
-                    OrderedDict((field, fields[field]) for field in field_order)
-                )
-
-            case ListBucketsOutputMode.MINIMAL:
-                field_order = [
-                    "Name",
-                    "Storage capacity used (%)",
-                    "Object count",
-                ]
-                output_list.append(
-                    OrderedDict((field, fields[field]) for field in field_order)
-                )
-
-            case ListBucketsOutputMode.BUCKET_ONLY:
-                output_list.append({"Name": bucket["name"]})
+        output_list.append(
+            OrderedDict((field, fields[field]) for field in field_order)
+        )
 
     click.echo(
         tabulate(
