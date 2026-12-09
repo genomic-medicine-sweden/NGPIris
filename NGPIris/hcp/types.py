@@ -1,6 +1,8 @@
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any, Literal, TypedDict, TypeIs
 
+from types_boto3_s3.type_defs import HeadObjectOutputTypeDef, ObjectTypeDef
+
 if TYPE_CHECKING:
     from collections.abc import Callable
 
@@ -306,6 +308,19 @@ class Bucket(NamespaceInformation, BucketStatistics):
     A :py:class:`TypedDict` that combines the elements of
     :py:class:`NamespaceInformation` and :py:class:`BucketStatistics`.
     """
+
+
+class Object(TypedDict, total=False):
+    Key: str
+    IsFile: bool
+
+
+class FileObject(Object, ObjectTypeDef):
+    pass
+
+
+class FolderObject(Object, HeadObjectOutputTypeDef):
+    pass
 
 
 # -------------------------------------------------
