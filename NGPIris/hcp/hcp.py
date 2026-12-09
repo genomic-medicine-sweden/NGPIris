@@ -23,6 +23,7 @@ from NGPIris._vendor.types_boto3.types_boto3_s3.type_defs import (
     GetBucketAclOutputTypeDef,
     GetObjectAclOutputTypeDef,
     HeadObjectOutputTypeDef,
+    ObjectTypeDef,
 )
 from NGPIris.hcp.exceptions import (
     BucketForbiddenError,
@@ -565,17 +566,11 @@ class HCPHandler:
         else:
             return True
 
-    class ListObjectsOutputMode(Enum):
-        SIMPLE = "simple"
-        EXTENDED = "extended"
-        MINIMAL = "minimal"
-
     # ---------------------------- Object methods ----------------------------
 
-    def list_objects(  # noqa: C901
+    def list_objects(
         self,
         path_key: str = "",
-        output_mode: ListObjectsOutputMode = ListObjectsOutputMode.EXTENDED,
         files_only: bool = False,
     ) -> Generator[dict[str, Any], Any]:
         r"""
@@ -593,31 +588,16 @@ class HCPHandler:
 
         def _format_output_dictionary(
             key: str,
-            object_metadata: dict,
+            object_metadata: HeadObjectOutputTypeDef | ObjectTypeDef,
             is_file: bool,
-            output_mode: HCPHandler.ListObjectsOutputMode,
         ) -> dict[str, Any]:
-            base = {
+            return {
                 "Key": key,
                 "IsFile": is_file,
+                "LastModified": object_metadata.get("LastModified", ""),
+                "Size": object_metadata.get("Size", ""),
+                "ETag": object_metadata.get("ETag", ""),
             }
-
-            match output_mode:
-                case HCPHandler.ListObjectsOutputMode.MINIMAL:
-                    return base
-
-                case HCPHandler.ListObjectsOutputMode.SIMPLE:
-                    return base | {
-                        "LastModified": object_metadata["LastModified"],
-                        "Size": object_metadata.get("Size", ""),
-                    }
-
-                case HCPHandler.ListObjectsOutputMode.EXTENDED:
-                    return base | {
-                        "LastModified": object_metadata["LastModified"],
-                        "Size": object_metadata.get("Size", ""),
-                        "ETag": object_metadata["ETag"],
-                    }
 
         # If `path_key` is the empty string then everything is fine
         if path_key:
@@ -640,7 +620,7 @@ class HCPHandler:
                         key,
                     )
                     yield _format_output_dictionary(
-                        key, folder_object_metadata, False, output_mode
+                        key, folder_object_metadata, False
                     )
 
             # Handle file objects
@@ -648,7 +628,7 @@ class HCPHandler:
                 key = file_object_metadata.get("Key", "")
                 if key != path_key:
                     yield _format_output_dictionary(
-                        key, file_object_metadata, True, output_mode
+                        key, file_object_metadata, True
                     )
 
     def download_file(
@@ -970,7 +950,6 @@ class HCPHandler:
         objects: list[dict[str, Any]] = list(
             self.list_objects(
                 key,
-                output_mode=HCPHandler.ListObjectsOutputMode.MINIMAL,
             ),
         )
 
