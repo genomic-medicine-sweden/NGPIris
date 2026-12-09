@@ -594,10 +594,7 @@ class HCPHandler:
             return {
                 "Key": key,
                 "IsFile": is_file,
-                "LastModified": object_metadata.get("LastModified", ""),
-                "Size": object_metadata.get("Size", ""),
-                "ETag": object_metadata.get("ETag", ""),
-            }
+            } | object_metadata
 
         # If `path_key` is the empty string then everything is fine
         if path_key:
