@@ -23,7 +23,11 @@ from NGPIris.cli.helpers import (
     render_objects_table,
 )
 from NGPIris.cli.sections import SectionedGroup
-from NGPIris.cli.types import ListBucketsOutputMode, TupleWithChoice
+from NGPIris.cli.types import (
+    ListBucketsOutputMode,
+    ListObjectsOutputMode,
+    TupleWithChoice,
+)
 from NGPIris.hcp.exceptions import (
     IsFileObjectError,
     IsFolderObjectError,
@@ -359,7 +363,7 @@ def list_objects(
     def list_objects_pagination_generator(
         hcp_h: HCPHandler,
         path: str,
-        output_mode: HCPHandler.ListObjectsOutputMode,
+        output_mode: ListObjectsOutputMode,
         files_only: bool,
     ) -> Generator[str, Any]:
         """
@@ -369,7 +373,6 @@ def list_objects(
         """  # noqa: D415, D400
         objects = hcp_h.list_objects(
             path,
-            output_mode=output_mode,
             files_only=files_only,
         )
         for obj in objects:
@@ -378,9 +381,9 @@ def list_objects(
     hcp_h: HCPHandler = create_HCPHandler(context)
     hcp_h.mount_bucket(bucket)
     output_mode = (
-        HCPHandler.ListObjectsOutputMode.EXTENDED
+        ListObjectsOutputMode.EXTENDED
         if extended_information
-        else HCPHandler.ListObjectsOutputMode.SIMPLE
+        else ListObjectsOutputMode.SIMPLE
     )
 
     if path and not hcp_h._is_object_folder(path):
@@ -410,7 +413,6 @@ def list_objects(
             format_object_sizes(
                 hcp_h.list_objects(
                     path_with_slash,
-                    output_mode=output_mode,
                     files_only=files_only,
                 )
             ),
