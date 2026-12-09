@@ -1,5 +1,5 @@
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, Any, Literal, TypedDict, TypeIs
+from typing import TYPE_CHECKING, Any, Literal, ReadOnly, TypedDict, TypeIs
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -313,10 +313,11 @@ class Bucket(NamespaceInformation, BucketStatistics):
 
 class Object(TypedDict):
     Key: str
-    IsFile: bool
+    IsFile: ReadOnly[bool]
 
 
 class FileObject(Object):
+    IsFile: Literal[True]
     ETag: str
     LastModified: datetime
     Size: int
@@ -324,6 +325,7 @@ class FileObject(Object):
 
 
 class FolderObject(Object):
+    IsFile: Literal[False]
     AcceptRanges: str
     CacheControl: str
     ContentLength: int
