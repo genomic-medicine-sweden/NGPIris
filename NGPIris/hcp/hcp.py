@@ -3,7 +3,7 @@ from configparser import ConfigParser
 from enum import Enum
 from pathlib import Path
 from sys import setrecursionlimit
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, Generator, overload
 from urllib.parse import unquote
 from warnings import deprecated
 from xml.etree import ElementTree as ET
@@ -54,9 +54,12 @@ from NGPIris.hcp.types import (
     AllUserAccounts,
     Bucket,
     BucketStatistics,
+    FileObject,
+    FolderObject,
     GETResponseData,
     ModifyBucketOptions,
     NamespaceInformation,
+    Object,
     POSTRequestDataWrapper,
     UserAccount,
     UserAccountRolesLiterals,
@@ -572,7 +575,7 @@ class HCPHandler:
         self,
         path_key: str = "",
         files_only: bool = False,
-    ) -> Generator[dict[str, Any], Any]:
+    ) -> Generator[FolderObject | FileObject, Any]:
         r"""
         List all objects in the mounted bucket as a generator.
         If one wishes to get the result as a list, use :py:type:`list` to
@@ -586,12 +589,24 @@ class HCPHandler:
         :yield: A generator of all objects in specified folder in a bucket
         """
 
+        @overload
+        def _format_output_dictionary(
+            key: str,
+            object_metadata: ObjectTypeDef,
+            is_file: bool,
+        ) -> FileObject: ...
+        @overload
+        def _format_output_dictionary(
+            key: str,
+            object_metadata: HeadObjectOutputTypeDef,
+            is_file: bool,
+        ) -> FolderObject: ...
         def _format_output_dictionary(
             key: str,
             object_metadata: HeadObjectOutputTypeDef | ObjectTypeDef,
             is_file: bool,
-        ) -> dict[str, Any]:
-            return {
+        ) -> Object:
+            return {  # pyright: ignore[reportReturnType]
                 "Key": key,
                 "IsFile": is_file,
             } | object_metadata
