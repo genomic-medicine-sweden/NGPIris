@@ -959,7 +959,7 @@ class HCPHandler:
         """  # noqa: D400, D415
         self.raise_error_if_object_is_file(key)
 
-        objects: list[dict[str, Any]] = list(
+        objects = list(
             self.list_objects(
                 key,
             ),
