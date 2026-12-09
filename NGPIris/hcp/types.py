@@ -1,10 +1,11 @@
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any, Literal, TypedDict, TypeIs
 
-from types_boto3_s3.type_defs import HeadObjectOutputTypeDef, ObjectTypeDef
-
 if TYPE_CHECKING:
     from collections.abc import Callable
+    from datetime import datetime
+
+    from types_boto3_s3.literals import ObjectStorageClassType
 
 # ruff: noqa: N801
 
@@ -310,17 +311,35 @@ class Bucket(NamespaceInformation, BucketStatistics):
     """
 
 
-class Object(TypedDict, total=False):
+class Object(TypedDict):
     Key: str
     IsFile: bool
 
 
-class FileObject(Object, ObjectTypeDef):
-    pass
+class FileObject(Object):
+    ETag: str
+    LastModified: datetime
+    Size: int
+    StorageClass: ObjectStorageClassType
 
 
-class FolderObject(Object, HeadObjectOutputTypeDef):
-    pass
+class FolderObject(Object):
+    AcceptRanges: str
+    CacheControl: str
+    ContentLength: int
+    ContentType: str
+    ETag: str
+    Expires: datetime
+    ExpiresString: str
+    LastModified: datetime
+    Metadata: dict[str, Any]
+    ResponseMetadata: _ResponseMetadata
+
+
+class _ResponseMetadata(TypedDict):
+    HTTPHeaders: dict[str, Any]
+    HTTPStatusCode: int
+    RetryAttempts: int
 
 
 # -------------------------------------------------
