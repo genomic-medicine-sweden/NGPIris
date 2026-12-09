@@ -102,7 +102,7 @@ class ListObjectsOutputMode(Enum):
 #
 #             case HCPHandler.ListObjectsOutputMode.EXTENDED:
 #                 return base | {
-#                     "LastModified": object_metadata["LastModified"],
+#                     "LastModified": object_metadata.get("LastModified", ""),
 #                     "Size": object_metadata.get("Size", ""),
-#                     "ETag": object_metadata["ETag"],
+#                     "ETag": object_metadata.get("ETag", ""),
 #                 }
