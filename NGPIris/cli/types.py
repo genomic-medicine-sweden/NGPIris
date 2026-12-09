@@ -81,3 +81,28 @@ class ListBucketsOutputMode(Enum):
                 field_order = ["Name"]
 
         return field_order
+
+
+class ListObjectsOutputMode(Enum):
+    SIMPLE = "simple"
+    EXTENDED = "extended"
+    MINIMAL = "minimal"
+
+
+#     def _():
+#         match output_mode:
+#             case HCPHandler.ListObjectsOutputMode.MINIMAL:
+#                 return base
+#
+#             case HCPHandler.ListObjectsOutputMode.SIMPLE:
+#                 return base | {
+#                     "LastModified": object_metadata["LastModified"],
+#                     "Size": object_metadata.get("Size", ""),
+#                 }
+#
+#             case HCPHandler.ListObjectsOutputMode.EXTENDED:
+#                 return base | {
+#                     "LastModified": object_metadata["LastModified"],
+#                     "Size": object_metadata.get("Size", ""),
+#                     "ETag": object_metadata["ETag"],
+#                 }
