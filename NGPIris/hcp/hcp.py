@@ -22,6 +22,7 @@ from NGPIris._vendor.types_boto3.types_boto3_s3.type_defs import (
     DeleteTypeDef,
     GetBucketAclOutputTypeDef,
     GetObjectAclOutputTypeDef,
+    HeadObjectOutputTypeDef,
 )
 from NGPIris.hcp.exceptions import (
     BucketForbiddenError,
@@ -493,7 +494,7 @@ class HCPHandler:
         else:
             return response
 
-    def get_object_metadata(self, key: str) -> dict:
+    def get_object_metadata(self, key: str) -> HeadObjectOutputTypeDef:
         """
         Retrieve object metadata.
 
@@ -502,10 +503,8 @@ class HCPHandler:
         :return: A dictionary containing the object metadata
         """
         try:
-            metadata_response = dict(
-                self.s3_client.head_object(
-                    Bucket=self._get_mounted_bucket(), Key=key
-                )
+            metadata_response = self.s3_client.head_object(
+                Bucket=self._get_mounted_bucket(), Key=key
             )
         except ClientError as e:
             client_error_response_code_handler(
@@ -624,26 +623,19 @@ class HCPHandler:
         if path_key:
             self.raise_error_if_object_is_file(path_key)
 
-        paginator: Paginator = self.s3_client.get_paginator("list_objects_v2")
-        pages: PageIterator = paginator.paginate(
+        paginator = self.s3_client.get_paginator("list_objects_v2")
+        pages = paginator.paginate(
             Bucket=self._get_mounted_bucket(),
             Prefix=path_key,
             Delimiter="/",
         )
 
         for page in pages:
-            page: dict | None
-            # Check if `page` is None
-            if not page:
-                # Defensive: paginator shouldn't normally yield falsy pages
-                continue
-
             if not files_only:
                 # Hide folder objects when flag `files_only` is True
                 # Handle folder objects before file objects
                 for folder_object in page.get("CommonPrefixes", []):
-                    folder_object: dict
-                    key = folder_object["Prefix"]
+                    key = folder_object.get("Prefix", "")
                     folder_object_metadata = self.get_object_metadata(
                         key,
                     )
@@ -653,8 +645,7 @@ class HCPHandler:
 
             # Handle file objects
             for file_object_metadata in page.get("Contents", []):
-                file_object_metadata: dict
-                key = file_object_metadata["Key"]
+                key = file_object_metadata.get("Key", "")
                 if key != path_key:
                     yield _format_output_dictionary(
                         key, file_object_metadata, True, output_mode
