@@ -63,6 +63,7 @@ from NGPIris.hcp.types import (
     POSTRequestDataWrapper,
     UserAccount,
     UserAccountRolesLiterals,
+    is_FolderObject,
 )
 from NGPIris.parse_credentials import CredentialsHandler
 from NGPIris.utils.deprecation import _add_deprecation_in_doc_string
@@ -730,7 +731,7 @@ class HCPHandler:
                 folder_key,
             ):  # Build the tree with directories or add files:
                 p = Path(local_folder_path) / Path(hcp_object["Key"])
-                if not hcp_object["IsFile"]:  # If the object is a "folder"
+                if hcp_object["IsFile"] is False:
                     p.mkdir(parents=True, exist_ok=True)
                     self.download_folder(
                         folder_key=str(hcp_object["Key"]),
