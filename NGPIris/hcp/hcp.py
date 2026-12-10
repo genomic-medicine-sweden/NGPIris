@@ -3,7 +3,7 @@ from configparser import ConfigParser
 from enum import Enum
 from pathlib import Path
 from sys import setrecursionlimit
-from typing import TYPE_CHECKING, Any, Literal, overload
+from typing import TYPE_CHECKING, Any
 from warnings import deprecated
 from xml.etree import ElementTree as ET
 
@@ -12,9 +12,9 @@ from boto3 import client
 from boto3.s3.transfer import TransferConfig
 from botocore.config import Config
 from botocore.exceptions import ClientError, EndpointConnectionError
-from icecream import ic
 from parse import Result, parse
 from requests import post
+from types_boto3_s3.type_defs import HeadBucketOutputTypeDef
 from urllib3 import disable_warnings
 
 from NGPIris._vendor.types_boto3.types_boto3_s3.type_defs import (
@@ -22,8 +22,6 @@ from NGPIris._vendor.types_boto3.types_boto3_s3.type_defs import (
     GetBucketAclOutputTypeDef,
     GetObjectAclOutputTypeDef,
     HeadBucketOutputTypeDef,
-    HeadObjectOutputTypeDef,
-    ObjectTypeDef,
 )
 from NGPIris.hcp.exceptions import (
     BucketForbiddenError,
@@ -402,6 +400,8 @@ class HCPHandler:
                         + bucket_name
                         + '" could not be accessed due to lack of permissions',
                     ) from e
+                case _:
+                    raise
         except Exception:  # pragma: no cover
             raise
         else:
