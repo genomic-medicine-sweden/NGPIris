@@ -1,6 +1,10 @@
+from collections import OrderedDict
 from enum import Enum
+from typing import Any, Generator, OrderedDict
 
 from click import Choice, Tuple
+
+from NGPIris.hcp.types import FileObject, FolderObject
 
 
 class TupleWithChoice(Tuple):
@@ -85,33 +89,28 @@ class ListBucketsOutputMode(Enum):
 
 class ListObjectsOutputMode(Enum):
     FULL = "full"
-    SIMPLE = "simple"
-    MINIMAL = "minimal"
+    OBJECT_ONLY = "object_only"
 
-    def object_fields(self):
+    def only_selected_fields(
+        self, objs: Generator[dict[str, object], Any]
+    ) -> Generator[OrderedDict[str, object]]:
+        """
+        Generator with only the selected fields.
+        """
         output_mode = self.name
         match output_mode:
             case "FULL":
-                pass
-            case "SIMPLE":
-                pass
-            case "MINIMAL":
-                pass
+                object_fields = [
+                    "Key",
+                    "IsFile",
+                    "ETag",
+                    "LastModified",
+                    "Size",
+                ]
+            case "OBJECT_ONLY":
+                object_fields = ["Key"]
 
-
-#         match output_mode:
-#             case HCPHandler.ListObjectsOutputMode.MINIMAL:
-#                 return base
-#
-#             case HCPHandler.ListObjectsOutputMode.SIMPLE:
-#                 return base | {
-#                     "LastModified": object_metadata["LastModified"],
-#                     "Size": object_metadata.get("Size", ""),
-#                 }
-#
-#             case HCPHandler.ListObjectsOutputMode.EXTENDED:
-#                 return base | {
-#                     "LastModified": object_metadata.get("LastModified", ""),
-#                     "Size": object_metadata.get("Size", ""),
-#                     "ETag": object_metadata.get("ETag", ""),
-#                 }
+        return (
+            OrderedDict((field, obj.get(field, "")) for field in object_fields)
+            for obj in objs
+        )
