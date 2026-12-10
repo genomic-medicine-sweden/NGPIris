@@ -1,10 +1,11 @@
 from collections import OrderedDict
 from enum import Enum
-from typing import Any, Generator, OrderedDict
+from typing import TYPE_CHECKING, Any
 
 from click import Choice, Tuple
 
-from NGPIris.hcp.types import FileObject, FolderObject
+if TYPE_CHECKING:
+    from collections.abc import Generator
 
 
 class TupleWithChoice(Tuple):
