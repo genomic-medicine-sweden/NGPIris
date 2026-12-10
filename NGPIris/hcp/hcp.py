@@ -637,7 +637,7 @@ class HCPHandler:
         self,
         key: str,
         filename: str,
-        show_progress_bar: bool = True,
+        show_progress_bar: bool = False,
     ) -> None:
         """
         Download one object file from the mounted bucket.
@@ -678,7 +678,7 @@ class HCPHandler:
         local_folder_path: str,
         use_download_limit: bool = False,
         download_limit_in_bytes: Byte = TiB(1).to_Byte(),  # noqa: B008
-        show_progress_bar: bool = True,
+        show_progress_bar: bool = False,
     ) -> None:
         """
         Download multiple objects from a folder in the mounted bucket.
