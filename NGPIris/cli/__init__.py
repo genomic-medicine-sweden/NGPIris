@@ -20,6 +20,7 @@ from NGPIris.cli.helpers import (
     download_folder,
     ensure_destination_dir,
     format_object_sizes,
+    list_file_objects,
     render_objects_table,
 )
 from NGPIris.cli.sections import SectionedGroup
@@ -144,27 +145,12 @@ def copy(
     ),
     is_flag=True,
 )
-@click.option(
-    "-m",
-    "--mode",
-    type=click.Choice(
-        ["file", "folder"],
-        case_sensitive=False,
-    ),
-    default="folder",
-    help=(
-        "Allows for selection of between two modes: `files` or `folder`. "
-        "`files` is for deleting individual files, while `folder` is for "
-        "deleting a folder. `folder` is default mode"
-    ),
-)
 @click.pass_context
 def delete(
     context: Context,
     bucket: str,
     hcp_object: str,
     dry_run: bool,
-    mode: str,
 ) -> None:
     """
     Delete objects in a bucket/namespace on the HCP.
@@ -175,42 +161,22 @@ def delete(
     """
     hcp_h: HCPHandler = create_HCPHandler(context)
     hcp_h.mount_bucket(bucket)
+    obj = hcp_h.get_object(hcp_object)
     if not dry_run:
-        match mode:
-            case "file":
-                try:
-                    click.echo(hcp_h.delete_object(hcp_object))
-                except IsFolderObjectError:
-                    click.echo(
-                        'The object "'
-                        + hcp_object
-                        + '" is a folder object. Please use `-m folder` for '
-                        + "this object",
-                        err=True,
-                    )
-                    sys.exit(1)
-            case "folder":
-                try:
-                    click.echo(hcp_h.delete_folder(hcp_object))
-                except ObjectDoesNotExistError:
-                    click.echo(
-                        'The object "'
-                        + hcp_object
-                        + '" does not exist as folder. If your intention was to'
-                        + "delete a single file object, please use `-m file`"
-                        + "for this object",
-                        err=True,
-                    )
-                    sys.exit(1)
+        match obj["IsFile"]:
+            case True:
+                click.echo(hcp_h.delete_object(obj["Key"]))
+            case False:
+                click.echo(hcp_h.delete_folder(obj["Key"]))
     else:
-        match mode:
-            case "file":
+        match obj["IsFile"]:
+            case True:
                 click.echo(
                     'This command would have deleted the file object "'
                     + hcp_object
                     + '"',
                 )
-            case "folder":
+            case False:
                 click.echo(
                     'By deleting "'
                     + hcp_object
@@ -219,9 +185,10 @@ def delete(
                 )
                 render_objects_table(
                     format_object_sizes(
-                        hcp_h.list_objects(
-                            hcp_object,
-                            files_only=True,
+                        list_file_objects(
+                            hcp_h.list_objects(
+                                hcp_object,
+                            )
                         )
                     ),
                     -1,
