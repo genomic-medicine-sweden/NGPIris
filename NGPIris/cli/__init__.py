@@ -4,13 +4,12 @@ import sys
 from collections import OrderedDict
 from json import dump
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, reveal_type
+from typing import TYPE_CHECKING
 from urllib.parse import unquote
 
 import click
 from bitmath import SI, Byte
 from bitmath import parse_string as bitmath_parse
-from icecream import ic
 from tabulate import tabulate
 
 from NGPIris import HCPHandler
@@ -32,12 +31,10 @@ from NGPIris.cli.types import (
 )
 from NGPIris.hcp.exceptions import (
     IsFileObjectError,
-    IsFolderObjectError,
     ObjectDoesNotExistError,
 )
 from NGPIris.hcp.types import (
     FileObject,
-    FolderObject,
     HardQuotaString,
     ModifyBucketOptions,
     Unit,
@@ -45,8 +42,6 @@ from NGPIris.hcp.types import (
 from NGPIris.utils.utils import base64_hashing, md5_hashing
 
 if TYPE_CHECKING:
-    from collections.abc import Generator
-
     from click.core import Context
 
 
