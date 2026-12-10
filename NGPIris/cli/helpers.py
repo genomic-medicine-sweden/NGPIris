@@ -1,7 +1,7 @@
 import os
 import sys
 from pathlib import Path
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, Callable
 
 import click
 from bitmath import SI, Byte, TiB
@@ -136,22 +136,25 @@ def download_folder(
                 if cumulative_download_size >= TiB(1):
                     prompt_large_download()
 
-    hcp_h.download_folder(prefix, destination_path.as_posix())
+    hcp_h.download_folder(
+        prefix, destination_path.as_posix(), show_progress_bar=True
+    )
 
 
 def download_file(
-    source: str,
+    file: FileObject,
     destination_path: Path,
     ignore_warning: bool,
     force: bool,
-    hcp_h: HCPHandler,
+    download_file: Callable,
 ) -> None:
     """
     Helper function to `download` for downloading a file.
     """
-    check_size_and_ignore_warning_flag = (
-        Byte(hcp_h.get_object(source)["ContentLength"]) >= TiB(1)
-    ) and (not ignore_warning)
+    source = file["Key"]
+    check_size_and_ignore_warning_flag = (Byte(file["Size"]) >= TiB(1)) and (
+        not ignore_warning
+    )
     if check_size_and_ignore_warning_flag:
         prompt_large_download()
 
@@ -161,7 +164,7 @@ def download_file(
             "Object already exists. If you wish to overwrite the existing file,"
             " use the -f / --force option"
         )
-    hcp_h.download_file(source, downloaded_source.as_posix())
+    download_file(source, downloaded_source.as_posix(), True)
 
 
 def format_object_sizes(
