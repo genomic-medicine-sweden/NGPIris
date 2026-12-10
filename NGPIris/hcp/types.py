@@ -369,4 +369,42 @@ class _ResponseMetadata(TypedDict):
 
 # Other types -------------------------------------------------
 
+# Mappings from one type to another --------------------------------------------
+
+
+def from_HeadObjectOutput_to_FolderObject(
+    head_object_output: HeadObjectOutput,
+    key: str,
+) -> FolderObject:
+    return FolderObject(
+        Key=key,
+        IsFile=False,
+        AcceptRanges=head_object_output["AcceptRanges"],
+        CacheControl=head_object_output["CacheControl"],
+        ContentLength=head_object_output["ContentLength"],
+        ContentType=head_object_output["ContentType"],
+        ETag=head_object_output["ETag"],
+        Expires=head_object_output["Expires"],
+        ExpiresString=head_object_output["ExpiresString"],
+        LastModified=head_object_output["LastModified"],
+        Metadata=head_object_output["Metadata"],
+        ResponseMetadata=head_object_output["ResponseMetadata"],
+    )
+
+
+def from_HeadObjectOutput_to_FileObject(
+    head_object_output: HeadObjectOutput,
+    key: str,
+    storage_class: ObjectStorageClassType = "STANDARD",
+) -> FileObject:
+    return FileObject(
+        Key=key,
+        IsFile=True,
+        ETag=head_object_output["ETag"],
+        LastModified=head_object_output["LastModified"],
+        Size=head_object_output["ContentLength"],
+        StorageClass=storage_class,
+    )
+
+
 # -------------------------------------------------
