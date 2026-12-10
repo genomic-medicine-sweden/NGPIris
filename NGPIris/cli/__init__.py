@@ -305,7 +305,7 @@ def download(
         ListObjectsOutputMode,
         case_sensitive=False,
     ),
-    default=ListObjectsOutputMode.SIMPLE,
+    default=ListObjectsOutputMode.FULL,
 )
 @click.pass_context
 def list_objects(
@@ -351,7 +351,7 @@ def list_objects(
         )
 
     render_objects_table(
-        format_object_sizes(objects),
+        output_mode.only_selected_fields(format_object_sizes(objects)),
         batch_size,
     )
 
