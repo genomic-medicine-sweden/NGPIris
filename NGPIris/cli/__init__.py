@@ -641,6 +641,12 @@ def delete_bucket(
     help="Edit the soft quota of the bucket.",
 )
 @click.option(
+    "-ie",
+    "--indexing-enabled",
+    help="Edit if MQE indexing should be enabled or not on the bucket.",
+    type=bool,
+)
+@click.option(
     "-dr",
     "--dry_run",
     help=(
@@ -656,7 +662,7 @@ def delete_bucket(
     is_flag=True,
 )
 @click.pass_context
-def modify_bucket(
+def modify_bucket(  # noqa: PLR0913, PLR0917
     context: Context,
     bucket: str,
     description: str | None,
@@ -665,6 +671,7 @@ def modify_bucket(
     replication_enabled: bool | None,
     search_enabled: bool | None,
     soft_quota: int | None,
+    indexing_enabled: bool | None,
     dry_run: bool,
     silent: bool,
 ) -> None:
@@ -683,6 +690,7 @@ def modify_bucket(
         ("replicationEnabled", replication_enabled),
         ("searchEnabled", search_enabled),
         ("softQuota", soft_quota),
+        ("indexingEnabled", indexing_enabled),
     ]
     if hard_quota:
         hard_quota_string: HardQuotaString = {

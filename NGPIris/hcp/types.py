@@ -88,6 +88,7 @@ class ModifyBucketOptions(POSTRequestData, total=False):
     searchEnabled: bool
     softQuota: int  # Must be between 10 and 95, inclusive.
     id: str
+    indexingEnabled: bool
 
 
 class ModifyBucketOptionsTHQ(POSTRequestData, total=False):
@@ -107,6 +108,7 @@ class ModifyBucketOptionsTHQ(POSTRequestData, total=False):
     searchEnabled: bool
     softQuota: int  # Must be between 10 and 95, inclusive.
     id: str
+    indexingEnabled: bool
 
 
 @dataclass
