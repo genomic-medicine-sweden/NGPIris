@@ -348,7 +348,7 @@ class HCPHandler:
 
     # ---------------------------- Util methods ----------------------------
 
-    def test_connection(self, bucket_name: str = "") -> dict:
+    def test_connection(self, bucket_name: str = "") -> HeadBucketOutputTypeDef:
         """
         Test the connection to the mounted bucket or another bucket which is
         supplied as the argument ``bucket_name``.
@@ -374,10 +374,9 @@ class HCPHandler:
                 "`test_connection`"
             )
             raise NoBucketMountedError(msg)
-
-        response = {}
+        response = HeadBucketOutputTypeDef({})  # TODO(EB): Fix this
         try:
-            response = dict(self.s3_client.head_bucket(Bucket=bucket_name))
+            response = self.s3_client.head_bucket(Bucket=bucket_name)
         except EndpointConnectionError:  # pragma: no cover
             raise
         except ClientError as e:
@@ -533,7 +532,9 @@ class HCPHandler:
         )
         return end_with_slash and size_is_none
 
-    def raise_error_if_object_is_file(self, object_path: str) -> None:
+    def raise_error_if_object_is_file(
+        self, object_path: str
+    ) -> None:  # TODO(EB): Maybe remove?
         """
         Raises an error if ``object_path`` is a file.
 
@@ -545,7 +546,9 @@ class HCPHandler:
             msg = "The object " + object_path + " is a file"
             raise IsFileObjectError(msg)
 
-    def raise_error_if_object_is_folder(self, object_path: str) -> None:
+    def raise_error_if_object_is_folder(
+        self, object_path: str
+    ) -> None:  # TODO(EB): Maybe remove?
         """
         Raises an error if ``object_path`` is a folder.
 
@@ -892,7 +895,9 @@ class HCPHandler:
                     equal_parts=equal_parts,
                 )
 
-    def delete_objects(self, keys: list[str]) -> str:
+    def delete_objects(
+        self, keys: list[str]
+    ) -> str:  # TODO(EB): Change return type?
         """
         Delete a list of objects on the mounted bucket.
 
@@ -1111,9 +1116,7 @@ class HCPHandler:
         self,
         search_string: str,
         page_size: int = 1000,
-    ) -> Generator[
-        dict[str, Any], Any
-    ]:  # -> Generator[FolderObject | FileObject, Any]
+    ) -> Generator[FolderObject | FileObject, Any]:
         """
         Search the mounted bucket using the HCP Metadata Query Engine.
 
