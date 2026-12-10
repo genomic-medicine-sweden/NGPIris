@@ -375,7 +375,6 @@ class HCPHandler:
                 "`test_connection`"
             )
             raise NoBucketMountedError(msg)
-        response = HeadBucketOutputTypeDef({})  # TODO(EB): Fix this
         try:
             response = self.s3_client.head_bucket(Bucket=bucket_name)
         except EndpointConnectionError:  # pragma: no cover
@@ -403,8 +402,8 @@ class HCPHandler:
                     ) from e
         except Exception:  # pragma: no cover
             raise
-
-        return response
+        else:
+            return response
 
     # ---------------------------- Bucket methods ----------------------------
 
