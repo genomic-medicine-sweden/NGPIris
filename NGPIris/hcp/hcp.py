@@ -69,6 +69,7 @@ from NGPIris.hcp.types import (
     UserAccountRolesLiterals,
     from_HeadObjectOutput_to_FileObject,
     from_HeadObjectOutput_to_FolderObject,
+    from_ObjectTypeDef_to_FileObject,
 )
 from NGPIris.parse_credentials import CredentialsHandler
 from NGPIris.utils.deprecation import _add_deprecation_in_doc_string
@@ -531,8 +532,7 @@ class HCPHandler:
         object_metadata = self.get_object_metadata(key)
         if self._is_object_folder(key):
             return from_HeadObjectOutput_to_FolderObject(object_metadata, key)
-        else:
-            return from_HeadObjectOutput_to_FileObject(object_metadata, key)
+        return from_HeadObjectOutput_to_FileObject(object_metadata, key)
 
     def _is_object_folder(self, object_path: str) -> bool:
         end_with_slash = object_path.endswith("/")
@@ -606,28 +606,6 @@ class HCPHandler:
         :yield: A generator of all objects in specified folder in a bucket
         """
 
-        @overload
-        def _format_output_dictionary(
-            key: str,
-            object_metadata: ObjectTypeDef,
-            is_file: bool,
-        ) -> FileObject: ...
-        @overload
-        def _format_output_dictionary(
-            key: str,
-            object_metadata: HeadObjectOutput,
-            is_file: bool,
-        ) -> FolderObject: ...
-        def _format_output_dictionary(
-            key: str,
-            object_metadata: HeadObjectOutput | ObjectTypeDef,
-            is_file: bool,
-        ) -> Object:
-            return {  # pyright: ignore[reportReturnType]
-                "Key": key,
-                "IsFile": is_file,
-            } | object_metadata
-
         # If `path_key` is the empty string then everything is fine
         if path_key:
             self.raise_error_if_object_is_file(path_key)
@@ -645,17 +623,15 @@ class HCPHandler:
                 folder_object_metadata = self.get_object_metadata(
                     key,
                 )
-                yield _format_output_dictionary(
-                    key, folder_object_metadata, False
+                yield from_HeadObjectOutput_to_FolderObject(
+                    folder_object_metadata, key
                 )
 
             # Handle file objects
             for file_object_metadata in page.get("Contents", []):
                 key = file_object_metadata.get("Key", "")
                 if key != path_key:
-                    yield _format_output_dictionary(
-                        key, file_object_metadata, True
-                    )
+                    yield from_ObjectTypeDef_to_FileObject(file_object_metadata)
 
     def download_file(
         self,
