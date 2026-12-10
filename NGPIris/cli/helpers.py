@@ -122,7 +122,7 @@ def download_folder(
     source: str, destination_path: Path, ignore_warning: bool, hcp_h: HCPHandler
 ) -> None:
     """
-    Helper function to `download` for downloading a folder.
+    Helper function to `download` command for downloading a folder.
     """
     prefix = "" if source == "/" else source
 
@@ -130,10 +130,10 @@ def download_folder(
     if not ignore_warning:
         click.echo("Computing download size...")
         for hcp_object in hcp_h.list_objects(prefix):
-            hcp_object: dict
-            cumulative_download_size += Byte(hcp_object["Size"])
-            if cumulative_download_size >= TiB(1):
-                prompt_large_download()
+            if hcp_object["IsFile"] is True:
+                cumulative_download_size += Byte(hcp_object["Size"])
+                if cumulative_download_size >= TiB(1):
+                    prompt_large_download()
 
     hcp_h.download_folder(prefix, destination_path.as_posix())
 
@@ -164,8 +164,8 @@ def download_file(
 
 
 def format_object_sizes(
-) -> Generator[dict[str, Any], Any]:
     objects: Generator[FolderObject | FileObject, Any],
+) -> Generator[dict[str, object], Any]:
     """
     Format object sizes into human-readable SI units for CLI output.
 
@@ -174,9 +174,10 @@ def format_object_sizes(
     :yield: Objects with formatted sizes
     """
     for obj in objects:
+        output_obj = dict(obj)
         if obj["IsFile"] is True:
-            obj["Size"] = str(Byte(obj["Size"]).best_prefix(system=SI))
-        yield obj
+            output_obj["Size"] = str(Byte(obj["Size"]).best_prefix(system=SI))
+        yield output_obj
 
 
 def render_objects_table(
