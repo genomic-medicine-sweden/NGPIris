@@ -67,6 +67,8 @@ from NGPIris.hcp.types import (
     POSTRequestDataWrapper,
     UserAccount,
     UserAccountRolesLiterals,
+    from_HeadObjectOutput_to_FileObject,
+    from_HeadObjectOutput_to_FolderObject,
 )
 from NGPIris.parse_credentials import CredentialsHandler
 from NGPIris.utils.deprecation import _add_deprecation_in_doc_string
@@ -524,6 +526,13 @@ class HCPHandler:
             raise
         else:
             return HeadObjectOutput(metadata_response)  # pyright: ignore[reportArgumentType]
+
+    def get_object(self, key: str) -> FolderObject | FileObject:
+        object_metadata = self.get_object_metadata(key)
+        if self._is_object_folder(key):
+            return from_HeadObjectOutput_to_FolderObject(object_metadata, key)
+        else:
+            return from_HeadObjectOutput_to_FileObject(object_metadata, key)
 
     def _is_object_folder(self, object_path: str) -> bool:
         end_with_slash = object_path.endswith("/")
