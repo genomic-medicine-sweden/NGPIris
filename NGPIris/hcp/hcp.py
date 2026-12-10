@@ -4,7 +4,6 @@ from enum import Enum
 from pathlib import Path
 from sys import setrecursionlimit
 from typing import TYPE_CHECKING, Any, Literal, overload
-from urllib.parse import unquote
 from warnings import deprecated
 from xml.etree import ElementTree as ET
 
