@@ -10,6 +10,7 @@ from typing import TYPE_CHECKING, Any
 import click
 from bitmath import SI, Byte
 from bitmath import parse_string as bitmath_parse
+from icecream import ic
 from tabulate import tabulate
 
 from NGPIris import HCPHandler
@@ -749,18 +750,21 @@ def list_buckets(context: Context, output_mode: ListBucketsOutputMode) -> None:
 @click.argument("bucket")
 @click.argument("search_string")
 @click.option(
-    "-e",
-    "--extended-information",
-    help="Display additional information for each search result",
-    default=False,
-    is_flag=True,
+    "-o",
+    "--output_mode",
+    help="Choose how verbose the output should be",
+    type=click.Choice(
+        ListObjectsOutputMode,
+        case_sensitive=False,
+    ),
+    default=ListObjectsOutputMode.FULL,
 )
 @click.pass_context
 def search(
     context: Context,
     bucket: str,
     search_string: str,
-    extended_information: bool,
+    output_mode: ListObjectsOutputMode,
 ) -> None:
     """
     Search objects in a bucket/namespace using the HCP metadata index.
@@ -774,14 +778,26 @@ def search(
     search_results = hcp_h.mqe_search_in_bucket(search_string)
 
     click.echo("Search results:")
-    if extended_information:
-        render_objects_table(
-            format_object_sizes(search_results),
-            -1,
-        )
-    else:
-        for result in search_results:
-            click.echo(result["Key"])
+    match output_mode.name:
+        case "FULL":
+            render_objects_table(
+                format_object_sizes(
+                    (
+                        FileObject(  # pyright: ignore[reportCallIssue]
+                            Key=search_result["objectPath"].replace("%20", " ")[
+                                1:
+                            ],
+                            IsFile=True,
+                            Size=search_result["size"],
+                        )
+                    )
+                    for search_result in search_results
+                ),
+                -1,
+            )
+        case "OBJECT_ONLY":
+            for result in search_results:
+                click.echo(result["objectPath"])
 
 
 # ---------------------------- Utility commands ----------------------------
