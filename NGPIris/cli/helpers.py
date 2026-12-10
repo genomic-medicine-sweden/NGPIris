@@ -9,6 +9,7 @@ from boto3 import set_stream_logger
 from tabulate import tabulate
 
 from NGPIris.hcp import HCPHandler
+from NGPIris.hcp.types import FileObject, FolderObject
 
 if TYPE_CHECKING:
     from collections.abc import Generator
