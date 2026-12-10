@@ -8,6 +8,7 @@ from bitmath import SI, Byte, TiB
 from boto3 import set_stream_logger
 from tabulate import tabulate
 
+from NGPIris.cli.types import ListObjectsOutputMode
 from NGPIris.hcp import HCPHandler
 from NGPIris.hcp.types import FileObject, FolderObject
 
@@ -181,7 +182,8 @@ def format_object_sizes(
 
 
 def render_objects_table(
-    table_data: Generator[dict[str, Any], Any], batch_size: int
+    table_data: Generator[dict[str, Any], Any],
+    batch_size: int,
 ) -> None:
     """
     Helper function for lazily displaying objects in a table with a given batch
@@ -193,7 +195,7 @@ def render_objects_table(
         rows.append(row)
         if positive_batch_size and (
             not len(rows) % batch_size
-        ):  # Check if `len(rows)` is a mutliple of `batch_size`
+        ):  # Check if `len(rows)` is a multiple of `batch_size`
             click.echo(tabulate(rows, headers="keys"))
             click.echo(
                 "(Press any key to get more rows or ctrl+c to abort...)",
