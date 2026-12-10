@@ -473,38 +473,39 @@ class HCPHandler:
 
     # ---------------------------- Object primitive methods --------------------
 
-    def get_object(self, key: str) -> dict:
+    def get_object_data_and_metadata(self, key: str) -> GetObjectOutput:
         """
         Get object data and metadata.
 
         :param key: Object key
 
-        :return: Dictionary with object data and metadata
+        :return: A typed dictionary containing the object data and metadata
         """
         try:
-            response = dict(
-                self.s3_client.get_object(
-                    Bucket=self._get_mounted_bucket(),
-                    Key=key,
-                ),
+            response = self.s3_client.get_object(
+                Bucket=self._get_mounted_bucket(),
+                Key=key,
             )
+
         except ClientError as e:
-            error = e.response.get("Error")
-            error_code = error.get("Code", "Unknown") if error else "Unknown"
-            if error_code == "NoSuchKey":
-                msg = "The object " + key + " does not exist"
-                raise ObjectDoesNotExistError(msg) from e
+            client_error_response_code_handler(
+                e, "Get object data and metadata", key, self.bucket_name
+            )
+
+            # This `raise` is most likely useless, but acts as fallback
+            # if `client_error_response_code_handler` does not raise any
+            # exception
             raise
         else:
-            return response
+            return GetObjectOutput(response)  # pyright: ignore[reportArgumentType]
 
-    def get_object_metadata(self, key: str) -> HeadObjectOutputTypeDef:
+    def get_object_metadata(self, key: str) -> HeadObjectOutput:
         """
         Retrieve object metadata.
 
         :param key: The object name
 
-        :return: A dictionary containing the object metadata
+        :return: A typed dictionary containing the object metadata
         """
         try:
             metadata_response = self.s3_client.head_object(
@@ -514,12 +515,13 @@ class HCPHandler:
             client_error_response_code_handler(
                 e, "Get object metadata", key, self.bucket_name
             )
+
             # This `raise` is most likely useless, but acts as fallback
             # if `client_error_response_code_handler` does not raise any
             # exception
             raise
         else:
-            return metadata_response
+            return HeadObjectOutput(metadata_response)  # pyright: ignore[reportArgumentType]
 
     def _is_object_folder(self, object_path: str) -> bool:
         end_with_slash = object_path.endswith("/")
