@@ -22,6 +22,7 @@ from NGPIris._vendor.types_boto3.types_boto3_s3.type_defs import (
     DeleteTypeDef,
     GetBucketAclOutputTypeDef,
     GetObjectAclOutputTypeDef,
+    HeadBucketOutputTypeDef,
     HeadObjectOutputTypeDef,
     ObjectTypeDef,
 )
@@ -56,7 +57,9 @@ from NGPIris.hcp.types import (
     BucketStatistics,
     FileObject,
     FolderObject,
+    GetObjectOutput,
     GETResponseData,
+    HeadObjectOutput,
     ModifyBucketOptions,
     NamespaceInformation,
     Object,
