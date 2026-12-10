@@ -5,7 +5,7 @@ import sys
 from collections import OrderedDict
 from json import dump
 from pathlib import Path
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, reveal_type
 
 import click
 from bitmath import SI, Byte
@@ -253,10 +253,10 @@ def download(
 
     destination_path = ensure_destination_dir(destination)
 
-    is_folder = hcp_h._is_object_folder(source)
+    obj = hcp_h.get_object(source)
 
     if dry_run:
-        if is_folder:
+        if obj["IsFile"] is False:
             click.echo(
                 'This command would have downloaded the folder "'
                 + source
@@ -271,10 +271,16 @@ def download(
             )
         return
 
-    if is_folder:
+    if obj["IsFile"] is False:
         download_folder(source, destination_path, ignore_warning, hcp_h)
     else:
-        download_file(source, destination_path, ignore_warning, force, hcp_h)
+        download_file(
+            obj,
+            destination_path,
+            ignore_warning,
+            force,
+            hcp_h.download_file,
+        )
 
 
 @cli.command(
