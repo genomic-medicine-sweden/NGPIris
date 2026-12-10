@@ -1,6 +1,11 @@
+from collections import OrderedDict
 from enum import Enum
+from typing import TYPE_CHECKING, Any
 
 from click import Choice, Tuple
+
+if TYPE_CHECKING:
+    from collections.abc import Generator
 
 
 class TupleWithChoice(Tuple):
@@ -81,3 +86,37 @@ class ListBucketsOutputMode(Enum):
                 field_order = ["Name"]
 
         return field_order
+
+
+class ListObjectsOutputMode(Enum):
+    """
+    :py:class:`Enum` class for each possible way to output object
+    information in the CLI.
+    """
+
+    FULL = "full"
+    OBJECT_ONLY = "object_only"
+
+    def only_selected_fields(
+        self, objs: Generator[dict[str, object], Any]
+    ) -> Generator[OrderedDict[str, object]]:
+        """
+        Generator with only the selected fields.
+        """
+        output_mode = self.name
+        match output_mode:
+            case "FULL":
+                object_fields = [
+                    "Key",
+                    "IsFile",
+                    "ETag",
+                    "LastModified",
+                    "Size",
+                ]
+            case "OBJECT_ONLY":
+                object_fields = ["Key"]
+
+        return (
+            OrderedDict((field, obj.get(field, "")) for field in object_fields)
+            for obj in objs
+        )
