@@ -1,11 +1,11 @@
 # ruff: noqa: SLF001  # noqa: N999
-
 import re
 import sys
 from collections import OrderedDict
 from json import dump
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, reveal_type
+from urllib.parse import unquote
 
 import click
 from bitmath import SI, Byte
@@ -790,9 +790,7 @@ def search(
                 format_object_sizes(
                     (
                         FileObject(  # pyright: ignore[reportCallIssue]
-                            Key=search_result["objectPath"].replace("%20", " ")[
-                                1:
-                            ],
+                            Key=unquote(search_result["objectPath"])[1:],
                             IsFile=True,
                             Size=search_result["size"],
                         )
