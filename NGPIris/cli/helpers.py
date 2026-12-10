@@ -11,9 +11,11 @@ from tabulate import tabulate
 from NGPIris.hcp import HCPHandler
 
 if TYPE_CHECKING:
-    from collections.abc import Generator
+    from collections.abc import Callable, Generator
 
     from click.core import Context
+
+    from NGPIris.hcp.types import FileObject, FolderObject
 
 
 def add_trailing_slash(path: str) -> str:
@@ -121,7 +123,7 @@ def download_folder(
     source: str, destination_path: Path, ignore_warning: bool, hcp_h: HCPHandler
 ) -> None:
     """
-    Helper function to `download` for downloading a folder.
+    Helper function to `download` command for downloading a folder.
     """
     prefix = "" if source == "/" else source
 
@@ -129,27 +131,30 @@ def download_folder(
     if not ignore_warning:
         click.echo("Computing download size...")
         for hcp_object in hcp_h.list_objects(prefix):
-            hcp_object: dict
-            cumulative_download_size += Byte(hcp_object["Size"])
-            if cumulative_download_size >= TiB(1):
-                prompt_large_download()
+            if hcp_object["IsFile"] is True:
+                cumulative_download_size += Byte(hcp_object["Size"])
+                if cumulative_download_size >= TiB(1):
+                    prompt_large_download()
 
-    hcp_h.download_folder(prefix, destination_path.as_posix())
+    hcp_h.download_folder(
+        prefix, destination_path.as_posix(), show_progress_bar=True
+    )
 
 
 def download_file(
-    source: str,
+    file: FileObject,
     destination_path: Path,
     ignore_warning: bool,
     force: bool,
-    hcp_h: HCPHandler,
+    download_file: Callable,
 ) -> None:
     """
     Helper function to `download` for downloading a file.
     """
-    check_size_and_ignore_warning_flag = (
-        Byte(hcp_h.get_object(source)["ContentLength"]) >= TiB(1)
-    ) and (not ignore_warning)
+    source = file["Key"]
+    check_size_and_ignore_warning_flag = (Byte(file["Size"]) >= TiB(1)) and (
+        not ignore_warning
+    )
     if check_size_and_ignore_warning_flag:
         prompt_large_download()
 
@@ -159,12 +164,12 @@ def download_file(
             "Object already exists. If you wish to overwrite the existing file,"
             " use the -f / --force option"
         )
-    hcp_h.download_file(source, downloaded_source.as_posix())
+    download_file(source, downloaded_source.as_posix(), True)
 
 
 def format_object_sizes(
-    objects: Generator[dict[str, Any], Any],
-) -> Generator[dict[str, Any], Any]:
+    objects: Generator[FolderObject | FileObject, Any],
+) -> Generator[dict[str, object], Any]:
     """
     Format object sizes into human-readable SI units for CLI output.
 
@@ -173,13 +178,15 @@ def format_object_sizes(
     :yield: Objects with formatted sizes
     """
     for obj in objects:
-        if obj.get("Size"):
-            obj["Size"] = str(Byte(int(obj["Size"])).best_prefix(system=SI))
-        yield obj
+        output_obj = dict(obj)
+        if obj["IsFile"] is True:
+            output_obj["Size"] = str(Byte(obj["Size"]).best_prefix(system=SI))
+        yield output_obj
 
 
 def render_objects_table(
-    table_data: Generator[dict[str, Any], Any], batch_size: int
+    table_data: Generator[dict[str, Any], Any],
+    batch_size: int,
 ) -> None:
     """
     Helper function for lazily displaying objects in a table with a given batch
@@ -191,7 +198,7 @@ def render_objects_table(
         rows.append(row)
         if positive_batch_size and (
             not len(rows) % batch_size
-        ):  # Check if `len(rows)` is a mutliple of `batch_size`
+        ):  # Check if `len(rows)` is a multiple of `batch_size`
             click.echo(tabulate(rows, headers="keys"))
             click.echo(
                 "(Press any key to get more rows or ctrl+c to abort...)",
@@ -200,3 +207,15 @@ def render_objects_table(
             click.getchar()
             click.clear()
     click.echo(tabulate(rows, headers="keys"))
+
+
+def list_file_objects(
+    list_objects: Generator[FolderObject | FileObject, Any],
+) -> Generator[FileObject, Any]:
+    """
+    Filter generator for :py:meth:`HCPHandler.list_objects` for only getting
+    files.
+    """
+    for obj in list_objects:
+        if obj["IsFile"] is True:
+            yield obj

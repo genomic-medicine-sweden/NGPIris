@@ -1,29 +1,26 @@
 import re
-from collections import OrderedDict
 from configparser import ConfigParser
 from enum import Enum
 from pathlib import Path
 from sys import setrecursionlimit
 from typing import TYPE_CHECKING, Any
-from urllib.parse import unquote
 from warnings import deprecated
 from xml.etree import ElementTree as ET
 
-from bitmath import SI, Byte, TiB
-from bitmath import parse_string as bitmath_parse
+from bitmath import Byte, TiB
 from boto3 import client
 from boto3.s3.transfer import TransferConfig
 from botocore.config import Config
 from botocore.exceptions import ClientError, EndpointConnectionError
 from parse import Result, parse
 from requests import post
-from typing_extensions import Generator  # noqa: UP035
 from urllib3 import disable_warnings
 
 from NGPIris._vendor.types_boto3.types_boto3_s3.type_defs import (
     DeleteTypeDef,
     GetBucketAclOutputTypeDef,
     GetObjectAclOutputTypeDef,
+    HeadBucketOutputTypeDef,
 )
 from NGPIris.hcp.exceptions import (
     BucketForbiddenError,
@@ -45,19 +42,35 @@ from NGPIris.hcp.helpers import (
     client_error_response_code_handler,
     create_access_control_policy,
     delete_object_response_code_handler,
-    make_MAPI_request,
     progress_bar_handler,
     raise_path_error,
 )
+from NGPIris.hcp.mapi_helpers import make_MAPI_request
 from NGPIris.hcp.types import (
+    AllNamespaces,
+    AllUserAccounts,
+    Bucket,
+    BucketStatistics,
+    FileObject,
+    FolderObject,
+    GetObjectOutput,
+    GETResponseData,
+    HeadObjectOutput,
     ModifyBucketOptions,
+    MQE_ResultSet,
+    NamespaceInformation,
     POSTRequestDataWrapper,
+    UserAccount,
+    UserAccountRolesLiterals,
+    from_HeadObjectOutput_to_FileObject,
+    from_HeadObjectOutput_to_FolderObject,
+    from_ObjectTypeDef_to_FileObject,
 )
 from NGPIris.parse_credentials import CredentialsHandler
 from NGPIris.utils.deprecation import _add_deprecation_in_doc_string
 
 if TYPE_CHECKING:
-    from botocore.paginate import PageIterator, Paginator
+    from collections.abc import Generator
 
     from NGPIris.hcp.types import MQE_QueryResult
 
@@ -238,7 +251,9 @@ class HCPHandler:
                 use_threads=True,
             )
 
-    def get_MAPI_request(self, path_extension: str = "") -> dict:
+    # ---------------------------- MAPI methods ----------------------------
+
+    def get_MAPI_request(self, path_extension: str = "") -> GETResponseData:
         """
         Make a GET request to the HCP in order to use the builtin MAPI.
 
@@ -275,6 +290,26 @@ class HCPHandler:
             post_data_wrapper=post_data_wrapper,
         )
 
+    # ---------------------------- Common MAPI methods -------------------------
+    def _get_all_namespaces(self) -> AllNamespaces:
+        return self.get_MAPI_request("/namespaces")  # pyright: ignore[reportReturnType]
+
+    def _get_namespace_information(self, bucket: str) -> NamespaceInformation:
+        return self.get_MAPI_request("/namespaces/" + bucket)  # pyright: ignore[reportReturnType]
+
+    def _get_all_user_accounts(self) -> AllUserAccounts:
+        return self.get_MAPI_request("/userAccounts/")  # pyright: ignore[reportReturnType]
+
+    def _get_user_account(self, username: str) -> UserAccount:
+        return self.get_MAPI_request(  # pyright: ignore[reportReturnType]
+            "/userAccounts/" + username
+        )
+
+    def _get_namespace_statistics(self, bucket: str) -> BucketStatistics:
+        return self.get_MAPI_request("/namespaces/" + bucket + "/statistics")  # pyright: ignore[reportReturnType]
+
+    # ---------------------------- Private methods ----------------------------
+
     def _get_mounted_bucket(self) -> str:
         if not self.bucket_name:
             msg = "No bucket is mounted"
@@ -289,9 +324,9 @@ class HCPHandler:
 
         :return: List of users on the tenant
         """
-        return self.get_MAPI_request("/userAccounts").get("username", [])
+        return self._get_all_user_accounts().get("username", [])
 
-    def get_user_roles(self, username: str) -> list[str]:
+    def get_user_roles(self, username: str) -> list[UserAccountRolesLiterals]:
         """
         Get the user roles for a given user on the tenant.
 
@@ -299,11 +334,7 @@ class HCPHandler:
 
         :return: List of roles the user has
         """
-        return (
-            self.get_MAPI_request("/userAccounts/" + username)
-            .get("roles", {})
-            .get("role")
-        )
+        return self._get_user_account(username).get("roles").get("role")
 
     def is_user_admin(self, username: str) -> bool:
         """
@@ -316,7 +347,7 @@ class HCPHandler:
 
     # ---------------------------- Util methods ----------------------------
 
-    def test_connection(self, bucket_name: str = "") -> dict:
+    def test_connection(self, bucket_name: str = "") -> HeadBucketOutputTypeDef:
         """
         Test the connection to the mounted bucket or another bucket which is
         supplied as the argument ``bucket_name``.
@@ -342,10 +373,8 @@ class HCPHandler:
                 "`test_connection`"
             )
             raise NoBucketMountedError(msg)
-
-        response = {}
         try:
-            response = dict(self.s3_client.head_bucket(Bucket=bucket_name))
+            response = self.s3_client.head_bucket(Bucket=bucket_name)
         except EndpointConnectionError:  # pragma: no cover
             raise
         except ClientError as e:
@@ -369,10 +398,12 @@ class HCPHandler:
                         + bucket_name
                         + '" could not be accessed due to lack of permissions',
                     ) from e
+                case _:
+                    raise
         except Exception:  # pragma: no cover
             raise
-
-        return response
+        else:
+            return response
 
     # ---------------------------- Bucket methods ----------------------------
 
@@ -425,177 +456,87 @@ class HCPHandler:
             POSTRequestDataWrapper(options, ModifyBucketOptions),
         )
 
-    class ListBucketsOutputMode(Enum):
-        FULL = "full"
-        EXTENDED = "extended"
-        SIMPLE = "simple"
-        MINIMAL = "minimal"
-        BUCKET_ONLY = "bucket_only"
-
-    def list_buckets(
-        self,
-        output_mode: ListBucketsOutputMode = ListBucketsOutputMode.EXTENDED,
-    ) -> list[dict[str, Any]]:
+    def list_buckets(self) -> list[Bucket]:
         """
         List all available buckets at endpoint along with statistics for each
         bucket.
 
         :return: A list of buckets and their statistics
         """
-        response = self.get_MAPI_request("/namespaces")
+        response = self._get_all_namespaces()
         buckets: list[str] = response["name"]
         output_list = []
         for bucket in buckets:
-            stats = self.get_MAPI_request(
-                "/namespaces/" + bucket + "/statistics"
-            )
-            bucket_information = self.get_MAPI_request("/namespaces/" + bucket)
+            stats = self._get_namespace_statistics(bucket)
+            bucket_information = self._get_namespace_information(bucket)
+            output_list.append(Bucket({**bucket_information, **stats}))
 
-            base = {"Bucket": bucket}
-
-            # Turn headers from camelCase to human readable text
-            stats = {
-                re.sub(r"(?<=[a-z])([A-Z])", r" \1", k).capitalize(): _
-                for k, _ in stats.items()
-            }
-            bucket_information = {
-                re.sub(r"(?<=[a-z])([A-Z])", r" \1", k).capitalize(): _
-                for k, _ in bucket_information.items()
-            }
-
-            stats["Ingested volume"] = str(
-                Byte(stats["Ingested volume"]).best_prefix(SI)
-            )
-
-            storage_capacity_used_bytes = Byte(
-                stats["Storage capacity used"]
-            ).best_prefix(SI)
-            stats["Storage capacity used"] = str(storage_capacity_used_bytes)
-
-            hard_quota_bytes = bitmath_parse(
-                bucket_information["Hard quota"]
-            ).best_prefix(SI)
-            bucket_information["Hard quota"] = str(hard_quota_bytes)
-
-            bucket_information["Soft quota (%)"] = bucket_information[
-                "Soft quota"
-            ]
-            del bucket_information["Soft quota"]
-
-            extra_info = {
-                "Storage capacity used (%)": round(
-                    storage_capacity_used_bytes / hard_quota_bytes, 3
-                )
-                * 100
-            }
-
-            fields = base | stats | bucket_information | extra_info
-
-            match output_mode:
-                case HCPHandler.ListBucketsOutputMode.FULL:
-                    output_list.append(fields)
-
-                case HCPHandler.ListBucketsOutputMode.EXTENDED:
-                    field_order = [
-                        "Bucket",
-                        "Ingested volume",
-                        "Storage capacity used",
-                        "Hard quota",
-                        "Storage capacity used (%)",
-                        "Soft quota (%)",
-                        "Object count",
-                        "Owner",
-                        "Description",
-                    ]
-
-                    output_list.append(
-                        OrderedDict(
-                            (field, fields[field]) for field in field_order
-                        )
-                    )
-
-                case HCPHandler.ListBucketsOutputMode.SIMPLE:
-                    field_order = [
-                        "Bucket",
-                        "Storage capacity used",
-                        "Hard quota",
-                        "Storage capacity used (%)",
-                        "Owner",
-                        "Description",
-                    ]
-                    output_list.append(
-                        OrderedDict(
-                            (field, fields[field]) for field in field_order
-                        )
-                    )
-
-                case HCPHandler.ListBucketsOutputMode.MINIMAL:
-                    field_order = [
-                        "Bucket",
-                        "Storage capacity used (%)",
-                        "Object count",
-                    ]
-                    output_list.append(
-                        OrderedDict(
-                            (field, fields[field]) for field in field_order
-                        )
-                    )
-
-                case HCPHandler.ListBucketsOutputMode.BUCKET_ONLY:
-                    output_list.append(base)
         return output_list
 
     # ---------------------------- Object primitive methods --------------------
 
-    def get_object(self, key: str) -> dict:
+    def get_object_data_and_metadata(self, key: str) -> GetObjectOutput:
         """
         Get object data and metadata.
 
         :param key: Object key
 
-        :return: Dictionary with object data and metadata
+        :return: A typed dictionary containing the object data and metadata
         """
         try:
-            response = dict(
-                self.s3_client.get_object(
-                    Bucket=self._get_mounted_bucket(),
-                    Key=key,
-                ),
+            response = self.s3_client.get_object(
+                Bucket=self._get_mounted_bucket(),
+                Key=key,
             )
-        except ClientError as e:
-            error = e.response.get("Error")
-            error_code = error.get("Code", "Unknown") if error else "Unknown"
-            if error_code == "NoSuchKey":
-                msg = "The object " + key + " does not exist"
-                raise ObjectDoesNotExistError(msg) from e
-            raise
-        else:
-            return response
 
-    def get_object_metadata(self, key: str) -> dict:
-        """
-        Retrieve object metadata.
-
-        :param key: The object name
-
-        :return: A dictionary containing the object metadata
-        """
-        try:
-            metadata_response = dict(
-                self.s3_client.head_object(
-                    Bucket=self._get_mounted_bucket(), Key=key
-                )
-            )
         except ClientError as e:
             client_error_response_code_handler(
-                e, "Get object metadata", key, self.bucket_name
+                e, "Get object data and metadata", key, self.bucket_name
             )
+
             # This `raise` is most likely useless, but acts as fallback
             # if `client_error_response_code_handler` does not raise any
             # exception
             raise
         else:
-            return metadata_response
+            return GetObjectOutput(response)  # pyright: ignore[reportArgumentType]
+
+    def get_object_metadata(self, key: str) -> HeadObjectOutput:
+        """
+        Retrieve object metadata.
+
+        :param key: The object name
+
+        :return: A typed dictionary containing the object metadata
+        """
+        try:
+            metadata_response = self.s3_client.head_object(
+                Bucket=self._get_mounted_bucket(), Key=key
+            )
+        except ClientError as e:
+            client_error_response_code_handler(
+                e, "Get object metadata", key, self.bucket_name
+            )
+
+            # This `raise` is most likely useless, but acts as fallback
+            # if `client_error_response_code_handler` does not raise any
+            # exception
+            raise
+        else:
+            return HeadObjectOutput(metadata_response)  # pyright: ignore[reportArgumentType]
+
+    def get_object(self, key: str) -> FolderObject | FileObject:
+        """
+        Retrieve object metadata as a :py:type:`FolderObject | FileObject`.
+
+        :param key: The object name
+
+        :return: A typed dictionary containing the object metadata
+        """
+        object_metadata = self.get_object_metadata(key)
+        if self._is_object_folder(key):
+            return from_HeadObjectOutput_to_FolderObject(object_metadata, key)
+        return from_HeadObjectOutput_to_FileObject(object_metadata, key)
 
     def _is_object_folder(self, object_path: str) -> bool:
         end_with_slash = object_path.endswith("/")
@@ -604,7 +545,9 @@ class HCPHandler:
         )
         return end_with_slash and size_is_none
 
-    def raise_error_if_object_is_file(self, object_path: str) -> None:
+    def raise_error_if_object_is_file(
+        self, object_path: str
+    ) -> None:  # TODO(EB): Maybe remove?
         """
         Raises an error if ``object_path`` is a file.
 
@@ -616,7 +559,9 @@ class HCPHandler:
             msg = "The object " + object_path + " is a file"
             raise IsFileObjectError(msg)
 
-    def raise_error_if_object_is_folder(self, object_path: str) -> None:
+    def raise_error_if_object_is_folder(
+        self, object_path: str
+    ) -> None:  # TODO(EB): Maybe remove?
         """
         Raises an error if ``object_path`` is a folder.
 
@@ -645,19 +590,12 @@ class HCPHandler:
         else:
             return True
 
-    class ListObjectsOutputMode(Enum):
-        SIMPLE = "simple"
-        EXTENDED = "extended"
-        MINIMAL = "minimal"
-
     # ---------------------------- Object methods ----------------------------
 
-    def list_objects(  # noqa: C901
+    def list_objects(
         self,
         path_key: str = "",
-        output_mode: ListObjectsOutputMode = ListObjectsOutputMode.EXTENDED,
-        files_only: bool = False,
-    ) -> Generator[dict[str, Any], Any]:
+    ) -> Generator[FolderObject | FileObject, Any]:
         r"""
         List all objects in the mounted bucket as a generator.
         If one wishes to get the result as a list, use :py:type:`list` to
@@ -666,84 +604,43 @@ class HCPHandler:
         :param path_key:
             Filter string for which keys to list, specifically for finding
             objects in certain folders. Defaults to \"the root\" of the bucket
-        :param output_mode: The upload mode of the transfer.
+
         :param files_only: If True, only yield file objects.
+
         :yield: A generator of all objects in specified folder in a bucket
         """
-
-        def _format_output_dictionary(
-            key: str,
-            object_metadata: dict,
-            is_file: bool,
-            output_mode: HCPHandler.ListObjectsOutputMode,
-        ) -> dict[str, Any]:
-            base = {
-                "Key": key,
-                "IsFile": is_file,
-            }
-
-            match output_mode:
-                case HCPHandler.ListObjectsOutputMode.MINIMAL:
-                    return base
-
-                case HCPHandler.ListObjectsOutputMode.SIMPLE:
-                    return base | {
-                        "LastModified": object_metadata["LastModified"],
-                        "Size": object_metadata.get("Size", ""),
-                    }
-
-                case HCPHandler.ListObjectsOutputMode.EXTENDED:
-                    return base | {
-                        "LastModified": object_metadata["LastModified"],
-                        "Size": object_metadata.get("Size", ""),
-                        "ETag": object_metadata["ETag"],
-                    }
-
         # If `path_key` is the empty string then everything is fine
         if path_key:
             self.raise_error_if_object_is_file(path_key)
 
-        paginator: Paginator = self.s3_client.get_paginator("list_objects_v2")
-        pages: PageIterator = paginator.paginate(
+        paginator = self.s3_client.get_paginator("list_objects_v2")
+        pages = paginator.paginate(
             Bucket=self._get_mounted_bucket(),
             Prefix=path_key,
             Delimiter="/",
         )
 
         for page in pages:
-            page: dict | None
-            # Check if `page` is None
-            if not page:
-                # Defensive: paginator shouldn't normally yield falsy pages
-                continue
-
-            if not files_only:
-                # Hide folder objects when flag `files_only` is True
-                # Handle folder objects before file objects
-                for folder_object in page.get("CommonPrefixes", []):
-                    folder_object: dict
-                    key = folder_object["Prefix"]
-                    folder_object_metadata = self.get_object_metadata(
-                        key,
-                    )
-                    yield _format_output_dictionary(
-                        key, folder_object_metadata, False, output_mode
-                    )
+            for folder_object in page.get("CommonPrefixes", []):
+                key = folder_object.get("Prefix", "")
+                folder_object_metadata = self.get_object_metadata(
+                    key,
+                )
+                yield from_HeadObjectOutput_to_FolderObject(
+                    folder_object_metadata, key
+                )
 
             # Handle file objects
             for file_object_metadata in page.get("Contents", []):
-                file_object_metadata: dict
-                key = file_object_metadata["Key"]
+                key = file_object_metadata.get("Key", "")
                 if key != path_key:
-                    yield _format_output_dictionary(
-                        key, file_object_metadata, True, output_mode
-                    )
+                    yield from_ObjectTypeDef_to_FileObject(file_object_metadata)
 
     def download_file(
         self,
         key: str,
         filename: str,
-        show_progress_bar: bool = True,
+        show_progress_bar: bool = False,
     ) -> None:
         """
         Download one object file from the mounted bucket.
@@ -784,7 +681,7 @@ class HCPHandler:
         local_folder_path: str,
         use_download_limit: bool = False,
         download_limit_in_bytes: Byte = TiB(1).to_Byte(),  # noqa: B008
-        show_progress_bar: bool = True,
+        show_progress_bar: bool = False,
     ) -> None:
         """
         Download multiple objects from a folder in the mounted bucket.
@@ -826,7 +723,7 @@ class HCPHandler:
                 folder_key,
             ):  # Build the tree with directories or add files:
                 p = Path(local_folder_path) / Path(hcp_object["Key"])
-                if not hcp_object["IsFile"]:  # If the object is a "folder"
+                if hcp_object["IsFile"] is False:
                     p.mkdir(parents=True, exist_ok=True)
                     self.download_folder(
                         folder_key=str(hcp_object["Key"]),
@@ -986,7 +883,9 @@ class HCPHandler:
                     equal_parts=equal_parts,
                 )
 
-    def delete_objects(self, keys: list[str]) -> str:
+    def delete_objects(
+        self, keys: list[str]
+    ) -> str:  # TODO(EB): Change return type?
         """
         Delete a list of objects on the mounted bucket.
 
@@ -1055,10 +954,9 @@ class HCPHandler:
         """  # noqa: D400, D415
         self.raise_error_if_object_is_file(key)
 
-        objects: list[dict[str, Any]] = list(
+        objects = list(
             self.list_objects(
                 key,
-                output_mode=HCPHandler.ListObjectsOutputMode.MINIMAL,
             ),
         )
 
@@ -1206,7 +1104,7 @@ class HCPHandler:
         self,
         search_string: str,
         page_size: int = 1000,
-    ) -> Generator[dict[str, Any], Any]:
+    ) -> Generator[MQE_ResultSet, Any]:
         """
         Search the mounted bucket using the HCP Metadata Query Engine.
 
@@ -1257,17 +1155,7 @@ class HCPHandler:
             )
             result_set = query_result.get("resultSet", [])
 
-            for result in result_set:
-                object_path = unquote(
-                    result.get("objectPath", "")
-                ).removeprefix("/")
-
-                if search_string in object_path:
-                    yield {
-                        "Key": object_path,
-                        "Size": result.get("size", ""),
-                        "LastModified": result.get("changeTimeString", ""),
-                    }
+            yield from result_set
 
             result_count = len(result_set)
             offset += result_count
