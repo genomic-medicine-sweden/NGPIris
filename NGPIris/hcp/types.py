@@ -319,11 +319,19 @@ class Bucket(NamespaceInformation, BucketStatistics):
 
 
 class Object(TypedDict):
+    """
+    Super type for all :py:class:`TypedDict` sub types that are objects.
+    """
+
     Key: str
     IsFile: ReadOnly[bool]
 
 
 class FileObject(Object):
+    """
+    Type for modeling a file object.
+    """
+
     IsFile: Literal[True]
     ETag: str
     LastModified: datetime
@@ -332,6 +340,10 @@ class FileObject(Object):
 
 
 class FolderObject(Object):
+    """
+    Type for modeling a folder object.
+    """
+
     IsFile: Literal[False]
     AcceptRanges: str
     CacheControl: str
@@ -360,6 +372,11 @@ def is_FolderObject(obj: FolderObject | FileObject) -> TypeIs[FolderObject]:
 
 
 class HeadObjectOutput(TypedDict):
+    """
+    Type for modeling a the output of
+    :py:method`~NGPIris.HCPHandler.get_object_metadata`.
+    """
+
     AcceptRanges: str
     CacheControl: str
     ContentLength: int
@@ -373,6 +390,11 @@ class HeadObjectOutput(TypedDict):
 
 
 class GetObjectOutput(HeadObjectOutput):
+    """
+    Type for modeling a the output of
+    :py:method`~NGPIris.HCPHandler.get_object_data_and_metadata`.
+    """
+
     Body: StreamingBody
 
 
@@ -391,6 +413,9 @@ def from_HeadObjectOutput_to_FolderObject(
     head_object_output: HeadObjectOutput,
     key: str,
 ) -> FolderObject:
+    """
+    Convert :py:class:`HeadObjectOutput` to :py:class:`FolderObject`.
+    """
     return FolderObject(
         Key=key,
         IsFile=False,
@@ -412,6 +437,9 @@ def from_HeadObjectOutput_to_FileObject(
     key: str,
     storage_class: ObjectStorageClassType = "STANDARD",
 ) -> FileObject:
+    """
+    Convert :py:class:`HeadObjectOutput` to :py:class:`FileObject`.
+    """
     return FileObject(
         Key=key,
         IsFile=True,
@@ -423,6 +451,9 @@ def from_HeadObjectOutput_to_FileObject(
 
 
 def from_ObjectTypeDef_to_FileObject(obj: ObjectTypeDef) -> FileObject:
+    """
+    Convert :py:class:`ObjectTypeDef` to :py:class:`FileObject`.
+    """
     return FileObject(
         Key=obj.get("Key", ""),
         IsFile=True,

@@ -14,7 +14,6 @@ from botocore.config import Config
 from botocore.exceptions import ClientError, EndpointConnectionError
 from parse import Result, parse
 from requests import post
-from types_boto3_s3.type_defs import HeadBucketOutputTypeDef
 from urllib3 import disable_warnings
 
 from NGPIris._vendor.types_boto3.types_boto3_s3.type_defs import (
@@ -60,7 +59,6 @@ from NGPIris.hcp.types import (
     ModifyBucketOptions,
     MQE_ResultSet,
     NamespaceInformation,
-    Object,
     POSTRequestDataWrapper,
     UserAccount,
     UserAccountRolesLiterals,
@@ -528,6 +526,13 @@ class HCPHandler:
             return HeadObjectOutput(metadata_response)  # pyright: ignore[reportArgumentType]
 
     def get_object(self, key: str) -> FolderObject | FileObject:
+        """
+        Retrieve object metadata as a :py:type:`FolderObject | FileObject`.
+
+        :param key: The object name
+
+        :return: A typed dictionary containing the object metadata
+        """
         object_metadata = self.get_object_metadata(key)
         if self._is_object_folder(key):
             return from_HeadObjectOutput_to_FolderObject(object_metadata, key)
@@ -604,7 +609,6 @@ class HCPHandler:
 
         :yield: A generator of all objects in specified folder in a bucket
         """
-
         # If `path_key` is the empty string then everything is fine
         if path_key:
             self.raise_error_if_object_is_file(path_key)
