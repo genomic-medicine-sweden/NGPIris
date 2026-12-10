@@ -88,6 +88,11 @@ class ListBucketsOutputMode(Enum):
 
 
 class ListObjectsOutputMode(Enum):
+    """
+    :py:class:`Enum` class for each possible way to output object
+    information in the CLI.
+    """
+
     FULL = "full"
     OBJECT_ONLY = "object_only"
 
