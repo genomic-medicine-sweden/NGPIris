@@ -35,6 +35,8 @@ from NGPIris.hcp.exceptions import (
     ObjectDoesNotExistError,
 )
 from NGPIris.hcp.types import (
+    FileObject,
+    FolderObject,
     HardQuotaString,
     ModifyBucketOptions,
     Unit,
@@ -289,13 +291,6 @@ def download(
     default=25,
 )
 @click.option(
-    "-p",
-    "--pagination",
-    help="Output as a paginator",
-    default=False,
-    is_flag=True,
-)
-@click.option(
     "-fo",
     "--files-only",
     help="Output only file objects",
@@ -303,11 +298,14 @@ def download(
     is_flag=True,
 )
 @click.option(
-    "-e",
-    "--extended-information",
-    help="Output the fully extended information for each object",
-    default=False,
-    is_flag=True,
+    "-o",
+    "--output_mode",
+    help="Choose how verbose the output should be",
+    type=click.Choice(
+        ListObjectsOutputMode,
+        case_sensitive=False,
+    ),
+    default=ListObjectsOutputMode.SIMPLE,
 )
 @click.pass_context
 def list_objects(
@@ -315,9 +313,8 @@ def list_objects(
     bucket: str,
     path: str | None,
     batch_size: int,
-    pagination: bool,
     files_only: bool,
-    extended_information: bool,
+    output_mode: ListObjectsOutputMode,
 ) -> None:
     """
     List the objects in a certain bucket/namespace on the HCP.
@@ -326,32 +323,8 @@ def list_objects(
 
     PATH is an optional argument for where to list the objects
     """
-
-    def list_objects_pagination_generator(
-        hcp_h: HCPHandler,
-        path: str,
-        output_mode: ListObjectsOutputMode,
-        files_only: bool,
-    ) -> Generator[str, Any]:
-        """
-        Handle object list as a paginator that `click` can handle.
-        It works slightly different from `list_objects` in `hcp.py` in order to
-        make the output printable in a terminal
-        """  # noqa: D415, D400
-        objects = hcp_h.list_objects(
-            path,
-            files_only=files_only,
-        )
-        for obj in objects:
-            yield str(obj) + "\n"
-
     hcp_h: HCPHandler = create_HCPHandler(context)
     hcp_h.mount_bucket(bucket)
-    output_mode = (
-        ListObjectsOutputMode.EXTENDED
-        if extended_information
-        else ListObjectsOutputMode.SIMPLE
-    )
 
     if path and not hcp_h._is_object_folder(path):
         msg = "The provided path is a file, which is not a valid path"
@@ -366,25 +339,21 @@ def list_objects(
     else:
         path_with_slash = ""
 
-    if pagination:
-        click.echo_via_pager(
-            list_objects_pagination_generator(
-                hcp_h,
+    if files_only:
+        objects = list_file_objects(
+            hcp_h.list_objects(
                 path_with_slash,
-                output_mode,
-                files_only,
-            ),
+            )
         )
     else:
-        render_objects_table(
-            format_object_sizes(
-                hcp_h.list_objects(
-                    path_with_slash,
-                    files_only=files_only,
-                )
-            ),
-            batch_size,
+        objects = hcp_h.list_objects(
+            path_with_slash,
         )
+
+    render_objects_table(
+        format_object_sizes(objects),
+        batch_size,
+    )
 
 
 @cli.command(
@@ -705,7 +674,7 @@ def modify_bucket(
 @click.option(
     "-o",
     "--output_mode",
-    help="Choose how verbose the output should",
+    help="Choose how verbose the output should be",
     type=click.Choice(
         ListBucketsOutputMode,
         case_sensitive=False,
