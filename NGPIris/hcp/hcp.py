@@ -606,12 +606,12 @@ class HCPHandler:
         @overload
         def _format_output_dictionary(
             key: str,
-            object_metadata: HeadObjectOutputTypeDef,
+            object_metadata: HeadObjectOutput,
             is_file: bool,
         ) -> FolderObject: ...
         def _format_output_dictionary(
             key: str,
-            object_metadata: HeadObjectOutputTypeDef | ObjectTypeDef,
+            object_metadata: HeadObjectOutput | ObjectTypeDef,
             is_file: bool,
         ) -> Object:
             return {  # pyright: ignore[reportReturnType]
