@@ -163,8 +163,8 @@ def download_file(
 
 
 def format_object_sizes(
-    objects: Generator[dict[str, Any], Any],
 ) -> Generator[dict[str, Any], Any]:
+    objects: Generator[FolderObject | FileObject, Any],
     """
     Format object sizes into human-readable SI units for CLI output.
 
@@ -173,8 +173,8 @@ def format_object_sizes(
     :yield: Objects with formatted sizes
     """
     for obj in objects:
-        if obj.get("Size"):
-            obj["Size"] = str(Byte(int(obj["Size"])).best_prefix(system=SI))
+        if obj["IsFile"] is True:
+            obj["Size"] = str(Byte(obj["Size"]).best_prefix(system=SI))
         yield obj
 
 
