@@ -67,7 +67,7 @@ Unit = Literal["GB", "TB"]
 
 class HardQuotaString(TypedDict):
     """
-    Type for modelling the hard quota string.
+    Type for modeling the hard quota string.
     """
 
     size: int
@@ -76,7 +76,7 @@ class HardQuotaString(TypedDict):
 
 class ModifyBucketOptions(POSTRequestData, total=False):
     """
-    Type for modelling the POST request data for modifying a bucket.
+    Type for modeling the POST request data for modifying a bucket.
     """
 
     description: str
