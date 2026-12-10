@@ -84,12 +84,21 @@ class ListBucketsOutputMode(Enum):
 
 
 class ListObjectsOutputMode(Enum):
+    FULL = "full"
     SIMPLE = "simple"
-    EXTENDED = "extended"
     MINIMAL = "minimal"
 
+    def object_fields(self):
+        output_mode = self.name
+        match output_mode:
+            case "FULL":
+                pass
+            case "SIMPLE":
+                pass
+            case "MINIMAL":
+                pass
 
-#     def _():
+
 #         match output_mode:
 #             case HCPHandler.ListObjectsOutputMode.MINIMAL:
 #                 return base
