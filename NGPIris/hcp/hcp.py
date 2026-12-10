@@ -61,6 +61,7 @@ from NGPIris.hcp.types import (
     GETResponseData,
     HeadObjectOutput,
     ModifyBucketOptions,
+    MQE_ResultSet,
     NamespaceInformation,
     Object,
     POSTRequestDataWrapper,
@@ -1116,7 +1117,7 @@ class HCPHandler:
         self,
         search_string: str,
         page_size: int = 1000,
-    ) -> Generator[FolderObject | FileObject, Any]:
+    ) -> Generator[MQE_ResultSet, Any]:
         """
         Search the mounted bucket using the HCP Metadata Query Engine.
 
@@ -1165,20 +1166,9 @@ class HCPHandler:
             query_result: MQE_QueryResult = response.json().get(
                 "queryResult", {}
             )
-            ic(query_result)
             result_set = query_result.get("resultSet", [])
 
-            for result in result_set:
-                object_path = unquote(
-                    result.get("objectPath", "")
-                ).removeprefix("/")
-
-                if search_string in object_path:
-                    yield {
-                        "Key": object_path,
-                        "Size": result.get("size", ""),
-                        "LastModified": result.get("changeTimeString", ""),
-                    }
+            yield from result_set
 
             result_count = len(result_set)
             offset += result_count
