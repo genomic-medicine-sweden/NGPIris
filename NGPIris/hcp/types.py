@@ -1,6 +1,8 @@
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any, Literal, ReadOnly, TypedDict, TypeIs
 
+from botocore.response import StreamingBody
+
 if TYPE_CHECKING:
     from collections.abc import Callable
     from datetime import datetime
@@ -301,7 +303,7 @@ class BucketStatistics(GETResponseData):
     storageCapacityUsed: int
 
 
-# Other types -------------------------------------------------
+# Bucket types -------------------------------------------------
 
 
 class Bucket(NamespaceInformation, BucketStatistics):
@@ -309,6 +311,9 @@ class Bucket(NamespaceInformation, BucketStatistics):
     A :py:class:`TypedDict` that combines the elements of
     :py:class:`NamespaceInformation` and :py:class:`BucketStatistics`.
     """
+
+
+# Object types -------------------------------------------------
 
 
 class Object(TypedDict):
@@ -338,10 +343,30 @@ class FolderObject(Object):
     ResponseMetadata: _ResponseMetadata
 
 
+
+class HeadObjectOutput(TypedDict):
+    AcceptRanges: str
+    CacheControl: str
+    ContentLength: int
+    ContentType: str
+    ETag: str
+    Expires: datetime
+    ExpiresString: str
+    LastModified: datetime
+    Metadata: dict[str, Any]
+    ResponseMetadata: _ResponseMetadata
+
+
+class GetObjectOutput(HeadObjectOutput):
+    Body: StreamingBody
+
+
 class _ResponseMetadata(TypedDict):
     HTTPHeaders: dict[str, Any]
     HTTPStatusCode: int
     RetryAttempts: int
 
+
+# Other types -------------------------------------------------
 
 # -------------------------------------------------
