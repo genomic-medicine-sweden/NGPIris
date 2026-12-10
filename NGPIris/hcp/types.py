@@ -1,13 +1,15 @@
 from dataclasses import dataclass
+from datetime import datetime
 from typing import TYPE_CHECKING, Any, Literal, ReadOnly, TypedDict, TypeIs
 
-from botocore.response import StreamingBody
+from dateutil.tz import tzutc
 
 if TYPE_CHECKING:
     from collections.abc import Callable
-    from datetime import datetime
 
+    from botocore.response import StreamingBody
     from types_boto3_s3.literals import ObjectStorageClassType
+    from types_boto3_s3.type_defs import ObjectTypeDef
 
 # ruff: noqa: N801
 
@@ -343,6 +345,19 @@ class FolderObject(Object):
     ResponseMetadata: _ResponseMetadata
 
 
+def is_FileObject(obj: FolderObject | FileObject) -> TypeIs[FileObject]:
+    """
+    Type narrowing function for :py:type:`FileObject`.
+    """
+    return obj["IsFile"]
+
+
+def is_FolderObject(obj: FolderObject | FileObject) -> TypeIs[FolderObject]:
+    """
+    Type narrowing function for :py:type:`FolderObject`.
+    """
+    return not obj["IsFile"]
+
 
 class HeadObjectOutput(TypedDict):
     AcceptRanges: str
@@ -404,6 +419,19 @@ def from_HeadObjectOutput_to_FileObject(
         LastModified=head_object_output["LastModified"],
         Size=head_object_output["ContentLength"],
         StorageClass=storage_class,
+    )
+
+
+def from_ObjectTypeDef_to_FileObject(obj: ObjectTypeDef) -> FileObject:
+    return FileObject(
+        Key=obj.get("Key", ""),
+        IsFile=True,
+        ETag=obj.get("ETag", ""),
+        LastModified=obj.get(
+            "LastModified", datetime(1970, 1, 1, 0, 0, tzinfo=tzutc())
+        ),
+        Size=obj.get("Size", -1),
+        StorageClass=obj.get("StorageClass", "STANDARD"),
     )
 
 
