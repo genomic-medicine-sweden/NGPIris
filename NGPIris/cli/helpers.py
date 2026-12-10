@@ -202,3 +202,15 @@ def render_objects_table(
             click.getchar()
             click.clear()
     click.echo(tabulate(rows, headers="keys"))
+
+
+def list_file_objects(
+    list_objects: Generator[FolderObject | FileObject, Any],
+) -> Generator[FileObject, Any]:
+    """
+    Filter generator for :py:meth:`HCPHandler.list_objects` for only getting
+    files.
+    """
+    for obj in list_objects:
+        if obj["IsFile"] is True:
+            yield obj
