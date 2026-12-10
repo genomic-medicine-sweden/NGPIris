@@ -3,7 +3,7 @@ from configparser import ConfigParser
 from enum import Enum
 from pathlib import Path
 from sys import setrecursionlimit
-from typing import TYPE_CHECKING, Any, Generator, overload
+from typing import TYPE_CHECKING, Any, Literal, overload
 from urllib.parse import unquote
 from warnings import deprecated
 from xml.etree import ElementTree as ET
@@ -13,9 +13,9 @@ from boto3 import client
 from boto3.s3.transfer import TransferConfig
 from botocore.config import Config
 from botocore.exceptions import ClientError, EndpointConnectionError
+from icecream import ic
 from parse import Result, parse
 from requests import post
-from typing_extensions import Generator  # noqa: UP035
 from urllib3 import disable_warnings
 
 from NGPIris._vendor.types_boto3.types_boto3_s3.type_defs import (
@@ -63,13 +63,12 @@ from NGPIris.hcp.types import (
     POSTRequestDataWrapper,
     UserAccount,
     UserAccountRolesLiterals,
-    is_FolderObject,
 )
 from NGPIris.parse_credentials import CredentialsHandler
 from NGPIris.utils.deprecation import _add_deprecation_in_doc_string
 
 if TYPE_CHECKING:
-    from botocore.paginate import PageIterator, Paginator
+    from collections.abc import Generator
 
     from NGPIris.hcp.types import MQE_QueryResult
 
@@ -575,7 +574,6 @@ class HCPHandler:
     def list_objects(
         self,
         path_key: str = "",
-        files_only: bool = False,
     ) -> Generator[FolderObject | FileObject, Any]:
         r"""
         List all objects in the mounted bucket as a generator.
@@ -585,8 +583,9 @@ class HCPHandler:
         :param path_key:
             Filter string for which keys to list, specifically for finding
             objects in certain folders. Defaults to \"the root\" of the bucket
-        :param output_mode: The upload mode of the transfer.
+
         :param files_only: If True, only yield file objects.
+
         :yield: A generator of all objects in specified folder in a bucket
         """
 
@@ -624,17 +623,14 @@ class HCPHandler:
         )
 
         for page in pages:
-            if not files_only:
-                # Hide folder objects when flag `files_only` is True
-                # Handle folder objects before file objects
-                for folder_object in page.get("CommonPrefixes", []):
-                    key = folder_object.get("Prefix", "")
-                    folder_object_metadata = self.get_object_metadata(
-                        key,
-                    )
-                    yield _format_output_dictionary(
-                        key, folder_object_metadata, False
-                    )
+            for folder_object in page.get("CommonPrefixes", []):
+                key = folder_object.get("Prefix", "")
+                folder_object_metadata = self.get_object_metadata(
+                    key,
+                )
+                yield _format_output_dictionary(
+                    key, folder_object_metadata, False
+                )
 
             # Handle file objects
             for file_object_metadata in page.get("Contents", []):
@@ -1110,7 +1106,9 @@ class HCPHandler:
         self,
         search_string: str,
         page_size: int = 1000,
-    ) -> Generator[dict[str, Any], Any]:
+    ) -> Generator[
+        dict[str, Any], Any
+    ]:  # -> Generator[FolderObject | FileObject, Any]
         """
         Search the mounted bucket using the HCP Metadata Query Engine.
 
@@ -1159,6 +1157,7 @@ class HCPHandler:
             query_result: MQE_QueryResult = response.json().get(
                 "queryResult", {}
             )
+            ic(query_result)
             result_set = query_result.get("resultSet", [])
 
             for result in result_set:
