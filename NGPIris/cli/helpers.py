@@ -94,7 +94,8 @@ def create_HCPHandler(context: Context) -> HCPHandler:
 
     if debug:
         set_stream_logger(name="")
-        click.echo(hcp_h.transfer_config.__dict__)
+        click.echo(hcp_h.UPLOAD_TRANSFER_CONFIG.__dict__)
+        click.echo(hcp_h.DOWNLOAD_TRANSFER_CONFIG.__dict__)
 
     return hcp_h
 
