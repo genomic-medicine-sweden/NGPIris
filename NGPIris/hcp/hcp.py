@@ -772,7 +772,7 @@ class HCPHandler:
             Defaults to the same name as the file
         :param show_progress_bar:
             Boolean choice of displaying a progress bar.
-        :param upload_mode:
+        :param upload_strategy:
             The upload mode of the transfer.
         :param equal_parts:
             The number of equal parts that each file should be divided into when

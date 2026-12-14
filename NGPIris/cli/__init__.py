@@ -378,7 +378,7 @@ def list_objects(
 )
 @click.option(
     "-um",
-    "--upload_mode",
+    "--upload_strategy",
     help="""
     Choose an upload method. Default upload mode is STANDARD which uses a basic
     multipart upload. Use another mode than STANDARD if that mode misbehaves
@@ -406,7 +406,7 @@ def upload(
     source: str,
     destination: str,
     dry_run: bool,
-    upload_mode: str,
+    upload_strategy: str,
     equal_parts: int,
 ) -> None:
     """
@@ -425,7 +425,7 @@ def upload(
         )
         sys.exit(1)
 
-    upload_mode_choice = UploadStrategy(upload_mode.lower())
+    upload_strategy_choice = UploadStrategy(upload_strategy.lower())
 
     hcp_h: HCPHandler = create_HCPHandler(context)
     hcp_h.mount_bucket(bucket)
@@ -444,7 +444,7 @@ def upload(
             hcp_h.upload_folder(
                 source,
                 destination,
-                upload_mode=upload_mode_choice,
+                upload_strategy=upload_strategy_choice,
                 equal_parts=equal_parts,
                 show_progress_bar=True,
             )
@@ -463,7 +463,7 @@ def upload(
             hcp_h.upload_file(
                 source,
                 destination,
-                upload_mode=upload_mode_choice,
+                upload_strategy=upload_strategy_choice,
                 equal_parts=equal_parts,
                 show_progress_bar=True,
             )
