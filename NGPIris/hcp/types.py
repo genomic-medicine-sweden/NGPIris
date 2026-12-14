@@ -1,5 +1,6 @@
 from dataclasses import dataclass
 from datetime import datetime
+from enum import Enum
 from typing import TYPE_CHECKING, Any, Literal, ReadOnly, TypedDict, TypeIs
 
 from dateutil.tz import tzutc
@@ -407,6 +408,17 @@ class _ResponseMetadata(TypedDict):
 
 
 # Other types -------------------------------------------------
+
+
+class UploadMode(Enum):
+    """
+    The different modes for uploads.
+    """
+
+    STANDARD = "standard"
+    SIMPLE = "simple"
+    EQUAL_PARTS = "equal_parts"
+
 
 # Mappings from one type to another --------------------------------------------
 

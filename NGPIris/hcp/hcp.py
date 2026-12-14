@@ -60,6 +60,7 @@ from NGPIris.hcp.types import (
     MQE_ResultSet,
     NamespaceInformation,
     POSTRequestDataWrapper,
+    UploadMode,
     UserAccount,
     UserAccountRolesLiterals,
     from_HeadObjectOutput_to_FileObject,
@@ -755,11 +756,6 @@ class HCPHandler:
                 local_folder_path + " is not a directory",
             )
 
-    class UploadMode(Enum):
-        STANDARD = "standard"
-        SIMPLE = "simple"
-        EQUAL_PARTS = "equal_parts"
-
     def upload_file(
         self,
         local_file_path: str,
@@ -804,11 +800,11 @@ class HCPHandler:
         file_size: int = Path(local_file_path).stat().st_size
 
         match upload_mode:
-            case HCPHandler.UploadMode.STANDARD:
+            case UploadMode.STANDARD:
                 config = self.transfer_config
-            case HCPHandler.UploadMode.SIMPLE:
+            case UploadMode.SIMPLE:
                 config = TransferConfig(multipart_chunksize=file_size)
-            case HCPHandler.UploadMode.EQUAL_PARTS:
+            case UploadMode.EQUAL_PARTS:
                 config = TransferConfig(
                     multipart_chunksize=round(file_size / equal_parts),
                 )
