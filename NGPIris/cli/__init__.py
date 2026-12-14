@@ -446,6 +446,7 @@ def upload(
                 destination,
                 upload_mode=upload_mode_choice,
                 equal_parts=equal_parts,
+                show_progress_bar=True,
             )
     else:
         file_name = Path(source).name
@@ -464,6 +465,7 @@ def upload(
                 destination,
                 upload_mode=upload_mode_choice,
                 equal_parts=equal_parts,
+                show_progress_bar=True,
             )
 
 
