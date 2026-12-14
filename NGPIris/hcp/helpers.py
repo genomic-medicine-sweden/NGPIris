@@ -2,9 +2,8 @@ import base64
 import hashlib
 import sys
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, Literal, overload
+from typing import TYPE_CHECKING
 
-from requests import HTTPError, Response, get, post
 from tqdm import tqdm
 
 from NGPIris._vendor.types_boto3.types_boto3_s3.type_defs import (
@@ -12,26 +11,12 @@ from NGPIris._vendor.types_boto3.types_boto3_s3.type_defs import (
     DeleteObjectsOutputTypeDef,
     ResponseMetadataTypeDef,
 )
-from NGPIris.hci.exceptions import (
-    DataSuppliedToGETError,
-)
 from NGPIris.hcp.exceptions import (
-    IncorrectPostDataError,
     MetadataCouldNotBeFoundError,
     NoStatusCodeSuppliedError,
-    NotFoundError,
-    NotSufficientPermissionsError,
     ObjectDoesNotExistError,
     OperationNotPermittedError,
     UnknownStatusCodeError,
-)
-from NGPIris.hcp.types import (
-    ModifyBucketOptions,
-    ModifyBucketOptionsTHQ,
-    POSTRequestDataWrapper,
-    StandardTypeDict,
-    from_ModifyBucketOptions_to_dict,
-    from_ModifyBucketOptionsTHQ_to_dict,
 )
 
 if TYPE_CHECKING:
@@ -242,131 +227,3 @@ def add_content_md5_to_headers(params: dict, **kwargs) -> None:  # noqa: ARG001
     ).digest()
 
     params["headers"]["Content-MD5"] = base64.b64encode(digest).decode("ascii")
-
-
-def _get_transformed_post_data(
-    post_data_wrapper: POSTRequestDataWrapper | None = None,
-) -> StandardTypeDict:
-    """
-    This function is a bit *cursed*, but the point of it is to type narrow
-    albeit in a somewhat unorthodox way.
-    """
-    if post_data_wrapper:
-        post_data = post_data_wrapper.data
-        datatype = post_data_wrapper.datatype
-        if datatype is ModifyBucketOptions:
-            return from_ModifyBucketOptions_to_dict(
-                post_data  # pyright: ignore[reportArgumentType]
-            )
-        elif datatype is ModifyBucketOptionsTHQ:  # noqa: RET505
-            return from_ModifyBucketOptionsTHQ_to_dict(
-                post_data  # pyright: ignore[reportArgumentType]
-            )
-    msg = "The given request POST data is not correct."
-    raise IncorrectPostDataError(msg)
-
-
-def _handle_MAPI_response(response: Response, url: str) -> None:
-    try:
-        response.raise_for_status()
-    except HTTPError as http_e:
-        if response.status_code == 403:  # noqa: PLR2004
-            msg = "You lack the sufficient permissions needed for your request"
-            raise NotSufficientPermissionsError(msg) from http_e
-        if response.status_code == 404:  # noqa: PLR2004
-            msg = "The request URL " + str(url) + " could not be found"
-            raise NotFoundError(msg) from http_e
-        raise
-
-
-@overload
-def make_MAPI_request(
-    url: str,
-    token: str,
-    use_ssl: bool,
-    request_type: Literal["GET"],
-    additional_headers: dict[str, str] | None = None,
-    post_data_wrapper: None = None,
-) -> dict[Any, Any]: ...
-@overload
-def make_MAPI_request(
-    url: str,
-    token: str,
-    use_ssl: bool,
-    request_type: Literal["POST"],
-    additional_headers: dict[str, str] | None = None,
-    post_data_wrapper: POSTRequestDataWrapper | None = None,
-) -> None: ...
-def make_MAPI_request(
-    url: str,
-    token: str,
-    use_ssl: bool,
-    request_type: Literal["GET", "POST"],
-    additional_headers: dict[str, str] | None = None,
-    post_data_wrapper: POSTRequestDataWrapper | None = None,
-) -> dict[Any, Any] | None:
-    """
-    Function for making either a ``GET`` or ``POST`` request to the HCP
-    Management API (MAPI).
-
-    :param url: The endpoint URL for the MAPI request.
-
-    :param token: Authentication token for the endpoint.
-
-    :param use_ssl: Boolean choice between using SSL
-
-    :param request_type: Choice request type
-
-    :param additional_headers: Optional additional headers
-
-    :param post_data_wrapper:
-        Wrapper class object containing ``POST`` data if that option was picked
-        in :py:obj:`request_type`
-
-    :raises NotSufficientPermissionsError:
-        If sufficient permissions was not supplied for your request
-
-    :raises NotFoundError:
-        If the request :py:obj:`url` could not be found
-
-    :return:
-        Either a response in the form of a :py:type:`dict` if the
-        :py:obj:`request_type` is ``GET``, otherwise :py:type:`None`
-    """
-    if additional_headers is None:
-        additional_headers = {}
-
-    if (request_type == "GET") and post_data_wrapper:
-        msg = "Request type is set to GET, but data was also supplied"
-        raise DataSuppliedToGETError(msg)
-
-    base_headers = {
-        "Authorization": "HCP " + token,
-        "Cookie": "hcp-ns-auth=" + token,
-        "Accept": "application/json",
-    }
-    headers = base_headers | additional_headers
-    match request_type:
-        case "GET":
-            response = get(
-                url,
-                headers=headers,
-                verify=use_ssl,
-                timeout=60,
-            )
-        case "POST":
-            transformed_post_data = _get_transformed_post_data(
-                post_data_wrapper
-            )
-
-            response = post(
-                url,
-                json=transformed_post_data,
-                headers=headers,
-                verify=use_ssl,
-                timeout=60,
-            )
-
-    _handle_MAPI_response(response, url)
-
-    return dict(response.json()) if request_type == "GET" else None

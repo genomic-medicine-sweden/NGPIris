@@ -14,9 +14,15 @@ class UnableToParseEndpointError(Exception):
 
 
 # -------------- MAPI request exceptions --------------
+class BadRequestError(Exception):
+    """
+    The given request was not accepted when making a MAPI request (400).
+    """
+
+
 class NotSufficientPermissionsError(Exception):
     """
-    The given permissions where not sufficient when making a MAPI request (403).
+    The given permissions were not sufficient when making a MAPI request (403).
     """
 
 

@@ -62,29 +62,33 @@ class POSTRequestData(TypedDict):
     """
 
 
+Unit = Literal["GB", "TB"]
+
+
 class HardQuotaString(TypedDict):
     """
-    Type for modelling the hard quota string.
+    Type for modeling the hard quota string.
     """
 
     size: int
-    unit: Literal["GB", "TB"]
+    unit: Unit
 
 
 class ModifyBucketOptions(POSTRequestData, total=False):
     """
-    Type for modelling the POST request data for modifying a bucket.
+    Type for modeling the POST request data for modifying a bucket.
     """
 
     description: str
     fullyQualifiedName: str
     hardQuota: HardQuotaString
-    name: str
+    name: str  # A namespace cannot be renamed while the Hitachi API for Amazon S3 is enabled.  # noqa: E501
     owner: str
     replicationEnabled: bool
     searchEnabled: bool
     softQuota: int  # Must be between 10 and 95, inclusive.
     id: str
+    indexingEnabled: bool
 
 
 class ModifyBucketOptionsTHQ(POSTRequestData, total=False):
@@ -98,12 +102,13 @@ class ModifyBucketOptionsTHQ(POSTRequestData, total=False):
     description: str
     fullyQualifiedName: str
     hardQuota: str
-    name: str
+    name: str  # A namespace cannot be renamed while the Hitachi API for Amazon S3 is enabled.  # noqa: E501
     owner: str
     replicationEnabled: bool
     searchEnabled: bool
     softQuota: int  # Must be between 10 and 95, inclusive.
     id: str
+    indexingEnabled: bool
 
 
 @dataclass
@@ -186,6 +191,98 @@ def to_ModifyBucketOptionsTHQ(
     *unorthodox* approach.
     """
     return ModifyBucketOptionsTHQ(from_ModifyBucketOptions_to_dict(options))  # pyright: ignore[reportArgumentType]
+
+
+# GET Response types -------------------------------------------------
+
+
+class GETResponseData(TypedDict):
+    """
+    Super type for all :py:class:`TypedDict` sub types that are GET responses.
+    """
+
+
+class NamespaceInformation(GETResponseData):
+    """
+    The response for making a GET request at an endpoint like this:
+    ``/namespaces/[name of bucket here]/``.
+    """
+
+    aclsUsage: str
+    allowPermissionAndOwnershipChanges: bool
+    appendEnabled: bool
+    atimeSynchronizationEnabled: bool
+    authAndAnonymousMinimumPermissions: dict
+    authMinimumPermissions: dict
+    authUsersAlwaysGrantedAllPermissions: bool
+    customMetadataIndexingEnabled: bool
+    customMetadataValidationEnabled: bool
+    description: str
+    directoryUsage: str
+    dpl: str
+    enterpriseMode: bool
+    hardQuota: str
+    indexingDefault: bool
+    indexingEnabled: bool
+    multipartUploadAutoAbortDays: int
+    name: str
+    optimizedFor: str
+    owner: str
+    ownerType: str
+    replicationEnabled: bool
+    retentionType: str
+    s3UnversionedOverwrite: bool
+    searchEnabled: bool
+    serviceRemoteSystemRequests: bool
+    softQuota: int
+    tags: dict
+
+
+class AllNamespaces(GETResponseData):
+    """
+    The response for making a GET request at an endpoint like this:
+    ``/namespaces/``.
+    """
+
+    name: list[str]
+
+
+UserAccountRolesLiterals = Literal[
+    "ADMINISTRATOR",
+    "MONITOR",
+    "SECURITY",
+    "COMPLIANCE",
+    "SERVICE",
+    "SEARCH",
+]
+
+
+class _UserAccountRoles(TypedDict):
+    role: list[UserAccountRolesLiterals]
+
+
+class UserAccount(GETResponseData):
+    """
+    The response for making a GET request at an endpoint like this:
+    ``/userAccounts/[username here]/``.
+    """
+
+    allowNamespaceManagement: bool
+    description: str
+    enabled: bool
+    forcePasswordChange: bool
+    fullName: str
+    roles: _UserAccountRoles
+    username: str
+
+
+class AllUserAccounts(GETResponseData):
+    """
+    The response for making a GET request at an endpoint like this:
+    ``/userAccounts/``.
+    """
+
+    username: list[str]
 
 
 # -------------------------------------------------
