@@ -4,7 +4,7 @@ import sys
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from bitmath import GiB, MiB, TiB
+from bitmath import Byte, GiB, MiB, TiB
 from tqdm import tqdm
 
 from NGPIris._vendor.types_boto3.types_boto3_s3.type_defs import (
@@ -230,15 +230,27 @@ def add_content_md5_to_headers(params: dict, **kwargs) -> None:  # noqa: ARG001
     params["headers"]["Content-MD5"] = base64.b64encode(digest).decode("ascii")
 
 
-def dynamic_chunksize_and_concurrency(file_size_bytes: int) -> tuple[int, int]:
-    less_than: Callable[[int], bool] = lambda size: file_size_bytes < size  # noqa: E731
-    if less_than(GiB(1).bytes):
-        return (MiB(64).bytes, 10)
-    elif less_than(GiB(10).bytes):  # noqa: RET505
-        return (MiB(64).bytes, 20)
-    elif less_than(GiB(100).bytes):
-        return (MiB(128).bytes, 20)
-    elif less_than(TiB(1).bytes):
-        return (MiB(256).bytes, 20)
+def dynamic_chunksize_and_concurrency(file_size: Byte) -> tuple[int, int]:
+    """
+    Return a tuple consisting of a chunksize and max_concurrency based on a file
+    size.
+    """
+    less_than: Callable[[MiB | GiB | TiB], bool] = lambda size: file_size < size  # noqa: E731
+    if less_than(MiB(16)):
+        t = (int(MiB(8).bytes), 1)
+    elif less_than(MiB(100)):
+        t = (int(MiB(8).bytes), 10)
+    elif less_than(MiB(512)):
+        t = (int(MiB(16).bytes), 10)
+    elif less_than(GiB(1)):
+        t = (int(MiB(64).bytes), 10)
+    elif less_than(GiB(10)):
+        t = (int(MiB(64).bytes), 20)
+    elif less_than(GiB(100)):
+        t = (int(MiB(128).bytes), 20)
+    elif less_than(TiB(1)):
+        t = (int(MiB(256).bytes), 20)
     else:
-        return (MiB(512).bytes, 20)
+        t = (int(MiB(512).bytes), 20)
+
+    return t
