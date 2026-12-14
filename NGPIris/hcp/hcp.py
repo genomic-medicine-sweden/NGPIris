@@ -997,6 +997,9 @@ class HCPHandler:
         :param destination_key: The key to where the object will be copied to
 
         :param destination_bucket: The destination bucket
+
+        :param show_progress_bar:
+            Boolean choice of displaying a progress bar.
         """
         self.raise_error_if_object_is_folder(source_key)
         file_size: int = self.get_object_metadata(source_key)["ContentLength"]
