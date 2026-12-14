@@ -235,16 +235,16 @@ class HCPHandler:
         )
 
         self.STANDARD_UPLOAD_TRANSFER_CONFIG = TransferConfig(
-            multipart_threshold=MiB(128).bytes,
-            multipart_chunksize=MiB(128).bytes,
+            multipart_threshold=int(MiB(128).bytes),
+            multipart_chunksize=int(MiB(128).bytes),
             max_concurrency=20,
             use_threads=True,
             preferred_transfer_client="classic",
         )
 
         self.STANDARD_DOWNLOAD_TRANSFER_CONFIG = TransferConfig(
-            multipart_threshold=MiB(128).bytes,
-            multipart_chunksize=MiB(64).bytes,
+            multipart_threshold=int(MiB(128).bytes),
+            multipart_chunksize=int(MiB(64).bytes),
             max_concurrency=5,
             use_threads=True,
             num_download_attempts=5,
@@ -807,10 +807,11 @@ class HCPHandler:
                 pass
             case UploadStrategy.DYNAMIC:
                 chunksize, concurrency = dynamic_chunksize_and_concurrency(
-                    file_size
+                    Byte(file_size)
                 )
+                config.multipart_threshold = int(MiB(16).bytes)
                 config.multipart_chunksize = chunksize
-                # config.max_request_concurrency = concurrency
+                config.max_request_concurrency = concurrency
             case UploadStrategy.EQUAL_PARTS:
                 config = TransferConfig(
                     multipart_chunksize=round(file_size / equal_parts),
