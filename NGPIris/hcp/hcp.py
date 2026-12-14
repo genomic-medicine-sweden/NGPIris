@@ -233,19 +233,21 @@ class HCPHandler:
             unique_id="delete-objects-content-md5",
         )
 
-        self.UPLOAD_TRANSFER_CONFIG = TransferConfig(
+        self.STANDARD_UPLOAD_TRANSFER_CONFIG = TransferConfig(
             multipart_threshold=MiB(128).bytes,
             multipart_chunksize=MiB(128).bytes,
             max_concurrency=20,
             use_threads=True,
+            preferred_transfer_client="classic",
         )
 
-        self.DOWNLOAD_TRANSFER_CONFIG = TransferConfig(
+        self.STANDARD_DOWNLOAD_TRANSFER_CONFIG = TransferConfig(
             multipart_threshold=MiB(128).bytes,
             multipart_chunksize=MiB(64).bytes,
             max_concurrency=5,
             use_threads=True,
             num_download_attempts=5,
+            preferred_transfer_client="classic",
         )
 
     # ---------------------------- MAPI methods ----------------------------
@@ -669,7 +671,7 @@ class HCPHandler:
                 "Key": key,
                 "Filename": filename,
                 "Bucket": self._get_mounted_bucket(),
-                "Config": self.DOWNLOAD_TRANSFER_CONFIG,
+                "Config": self.STANDARD_DOWNLOAD_TRANSFER_CONFIG,
             },
         )
 
