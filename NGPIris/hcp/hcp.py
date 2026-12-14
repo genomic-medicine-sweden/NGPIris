@@ -59,7 +59,7 @@ from NGPIris.hcp.types import (
     MQE_ResultSet,
     NamespaceInformation,
     POSTRequestDataWrapper,
-    UploadMode,
+    UploadStrategy,
     UserAccount,
     UserAccountRolesLiterals,
     from_HeadObjectOutput_to_FileObject,
@@ -758,7 +758,7 @@ class HCPHandler:
         local_file_path: str,
         key: str = "",
         show_progress_bar: bool = False,
-        upload_mode: UploadMode = UploadMode.STANDARD,
+        upload_strategy: UploadStrategy = UploadStrategy.STANDARD,
         equal_parts: int = 5,
     ) -> None:
         r"""
@@ -774,7 +774,7 @@ class HCPHandler:
             The upload mode of the transfer.
         :param equal_parts:
             The number of equal parts that each file should be divided into when
-            using the HCPHandler.UploadMode.EQUAL_PARTS mode. Default is 5
+            using the HCPHandler.UploadStrategy.EQUAL_PARTS mode. Default is 5
         :raises FileNotFoundError: If ``path`` does not exist
         :raises UnallowedCharacterError: If the \"\\\" is used in the file path
         :raises ObjectAlreadyExistError:
@@ -796,12 +796,12 @@ class HCPHandler:
 
         file_size: int = Path(local_file_path).stat().st_size
 
-        match upload_mode:
-            case UploadMode.STANDARD:
-                config = self.UPLOAD_TRANSFER_CONFIG
-            case UploadMode.SIMPLE:
+        match upload_strategy:
+            case UploadStrategy.STANDARD:
+                config = self.STANDARD_UPLOAD_TRANSFER_CONFIG
+            case UploadStrategy.SIMPLE:
                 config = TransferConfig(multipart_chunksize=file_size)
-            case UploadMode.EQUAL_PARTS:
+            case UploadStrategy.EQUAL_PARTS:
                 config = TransferConfig(
                     multipart_chunksize=round(file_size / equal_parts),
                 )
@@ -824,7 +824,7 @@ class HCPHandler:
         local_folder_path: str,
         key: str = "",
         show_progress_bar: bool = False,
-        upload_mode: UploadMode = UploadMode.STANDARD,
+        upload_strategy: UploadStrategy = UploadStrategy.STANDARD,
         equal_parts: int = 5,
     ) -> None:
         r"""
@@ -841,13 +841,13 @@ class HCPHandler:
 
         :param upload_mode:
             The upload mode of the transfer is any of the following:
-                HCPHandler.UploadMode.STANDARD,
-                HCPHandler.UploadMode.SIMPLE,
-                HCPHandler.UploadMode.EQUAL_PARTS\n
+                UploadStrategy.STANDARD,
+                UploadStrategy.SIMPLE,
+                UploadStrategy.EQUAL_PARTS\n
 
         :param equal_parts:
             The number of equal parts that each file should be divided into when
-            using the HCPHandler.UploadMode.EQUAL_PARTS mode. Default is 5
+            using the UploadStrategy.EQUAL_PARTS mode. Default is 5
 
         :raises FileNotFoundError: If ``path`` does not exist
         """
@@ -864,7 +864,7 @@ class HCPHandler:
                     str(file_or_folder),
                     str(Path(key) / file_or_folder.name),
                     show_progress_bar=show_progress_bar,
-                    upload_mode=upload_mode,
+                    upload_strategy=upload_strategy,
                     equal_parts=equal_parts,
                 )
             else:
@@ -872,7 +872,7 @@ class HCPHandler:
                     str(file_or_folder),
                     str(Path(key) / file_or_folder.name),
                     show_progress_bar=show_progress_bar,
-                    upload_mode=upload_mode,
+                    upload_strategy=upload_strategy,
                     equal_parts=equal_parts,
                 )
 

@@ -37,7 +37,7 @@ from NGPIris.hcp.types import (
     HardQuotaString,
     ModifyBucketOptions,
     Unit,
-    UploadMode,
+    UploadStrategy,
 )
 from NGPIris.utils.utils import base64_hashing, md5_hashing
 
@@ -425,7 +425,7 @@ def upload(
         )
         sys.exit(1)
 
-    upload_mode_choice = UploadMode(upload_mode.lower())
+    upload_mode_choice = UploadStrategy(upload_mode.lower())
 
     hcp_h: HCPHandler = create_HCPHandler(context)
     hcp_h.mount_bucket(bucket)
