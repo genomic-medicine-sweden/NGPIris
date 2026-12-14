@@ -281,6 +281,7 @@ class HCPHandler:
         :param path_extension:
             Extension for the base request URL
 
+        :param post_data_wrapper: The data for the POST request
         """
         make_MAPI_request(
             self.base_request_url + path_extension,
@@ -760,7 +761,7 @@ class HCPHandler:
         self,
         local_file_path: str,
         key: str = "",
-        show_progress_bar: bool = True,
+        show_progress_bar: bool = False,
         upload_mode: UploadMode = UploadMode.STANDARD,
         equal_parts: int = 5,
     ) -> None:
@@ -826,7 +827,7 @@ class HCPHandler:
         self,
         local_folder_path: str,
         key: str = "",
-        show_progress_bar: bool = True,
+        show_progress_bar: bool = False,
         upload_mode: UploadMode = UploadMode.STANDARD,
         equal_parts: int = 5,
     ) -> None:
@@ -986,7 +987,7 @@ class HCPHandler:
         source_key: str,
         destination_key: str,
         destination_bucket: str = "",
-        show_progress_bar: bool = True,
+        show_progress_bar: bool = False,
     ) -> None:
         """
         Copy a file object within the HCP.
