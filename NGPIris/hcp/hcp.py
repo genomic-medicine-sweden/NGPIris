@@ -6,7 +6,7 @@ from typing import TYPE_CHECKING, Any
 from warnings import deprecated
 from xml.etree import ElementTree as ET
 
-from bitmath import Byte, TiB
+from bitmath import Byte, MiB, TiB
 from boto3 import client
 from boto3.s3.transfer import TransferConfig
 from botocore.config import Config
@@ -74,8 +74,6 @@ if TYPE_CHECKING:
 
     from NGPIris.hcp.types import MQE_QueryResult
 
-_KB = 1024
-_MB = _KB * _KB
 
 _MOVE_FILE_DEP_MSG = (
     ":py:meth:`move_file` has been deprecated due to resulting in "
@@ -92,7 +90,6 @@ class HCPHandler:
         self,
         credentials: str | dict[str, str],
         use_ssl: bool = False,
-        custom_config_path: str = "",
     ) -> None:
         """
         Constructor for the :py:class:`HCPHandler` class.
@@ -204,12 +201,21 @@ class HCPHandler:
         if not self.use_ssl:
             disable_warnings()
 
-        s3_config = Config(
+        s3_config = Config(  # Change this
             s3={
                 "addressing_style": "path",
                 "payload_signing_enabled": True,
             },
             signature_version="s3v4",
+            max_pool_connections=40,
+            connect_timeout=10,
+            read_timeout=300,
+            retries={
+                "mode": "standard",
+                "total_max_attempts": 5,
+            },
+            request_checksum_calculation="when_required",
+            response_checksum_validation="when_required",
         )
 
         self.s3_client = client(
@@ -227,29 +233,20 @@ class HCPHandler:
             unique_id="delete-objects-content-md5",
         )
 
-        if custom_config_path:  # pragma: no cover
-            ini_config = ConfigParser()
-            ini_config.read(custom_config_path)
+        self.UPLOAD_TRANSFER_CONFIG = TransferConfig(
+            multipart_threshold=MiB(128).bytes,
+            multipart_chunksize=MiB(128).bytes,
+            max_concurrency=20,
+            use_threads=True,
+        )
 
-            self.transfer_config = TransferConfig(
-                multipart_threshold=ini_config.getint(
-                    "hcp",
-                    "multipart_threshold",
-                ),
-                max_concurrency=ini_config.getint("hcp", "max_concurrency"),
-                multipart_chunksize=ini_config.getint(
-                    "hcp",
-                    "multipart_chunksize",
-                ),
-                use_threads=ini_config.getboolean("hcp", "use_threads"),
-            )
-        else:
-            self.transfer_config = TransferConfig(
-                multipart_threshold=10 * _MB,
-                max_concurrency=30,
-                multipart_chunksize=40 * _MB,
-                use_threads=True,
-            )
+        self.DOWNLOAD_TRANSFER_CONFIG = TransferConfig(
+            multipart_threshold=MiB(128).bytes,
+            multipart_chunksize=MiB(64).bytes,
+            max_concurrency=5,
+            use_threads=True,
+            num_download_attempts=5,
+        )
 
     # ---------------------------- MAPI methods ----------------------------
 
@@ -672,7 +669,7 @@ class HCPHandler:
                 "Key": key,
                 "Filename": filename,
                 "Bucket": self._get_mounted_bucket(),
-                "Config": self.transfer_config,
+                "Config": self.DOWNLOAD_TRANSFER_CONFIG,
             },
         )
 
@@ -801,7 +798,7 @@ class HCPHandler:
 
         match upload_mode:
             case UploadMode.STANDARD:
-                config = self.transfer_config
+                config = self.UPLOAD_TRANSFER_CONFIG
             case UploadMode.SIMPLE:
                 config = TransferConfig(multipart_chunksize=file_size)
             case UploadMode.EQUAL_PARTS:
