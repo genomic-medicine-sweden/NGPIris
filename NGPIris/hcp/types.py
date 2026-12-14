@@ -416,7 +416,7 @@ class UploadStrategy(Enum):
     """
 
     STANDARD = "standard"
-    SIMPLE = "simple"
+    DYNAMIC = "dynamic"
     EQUAL_PARTS = "equal_parts"
 
 

@@ -41,6 +41,7 @@ from NGPIris.hcp.helpers import (
     client_error_response_code_handler,
     create_access_control_policy,
     delete_object_response_code_handler,
+    dynamic_chunksize_and_concurrency,
     progress_bar_handler,
     raise_path_error,
 )
@@ -760,7 +761,7 @@ class HCPHandler:
         local_file_path: str,
         key: str = "",
         show_progress_bar: bool = False,
-        upload_strategy: UploadStrategy = UploadStrategy.STANDARD,
+        upload_strategy: UploadStrategy = UploadStrategy.DYNAMIC,
         equal_parts: int = 5,
     ) -> None:
         r"""
@@ -796,13 +797,20 @@ class HCPHandler:
             msg = 'The object "' + key + '" already exist in the mounted bucket'
             raise ObjectAlreadyExistError(msg)
 
-        file_size: int = Path(local_file_path).stat().st_size
+        file_size = Path(local_file_path).stat().st_size
+
+        config = self.STANDARD_UPLOAD_TRANSFER_CONFIG
 
         match upload_strategy:
             case UploadStrategy.STANDARD:
-                config = self.STANDARD_UPLOAD_TRANSFER_CONFIG
-            case UploadStrategy.SIMPLE:
-                config = TransferConfig(multipart_chunksize=file_size)
+                # Change nothing with the config
+                pass
+            case UploadStrategy.DYNAMIC:
+                chunksize, concurrency = dynamic_chunksize_and_concurrency(
+                    file_size
+                )
+                config.multipart_chunksize = chunksize
+                # config.max_request_concurrency = concurrency
             case UploadStrategy.EQUAL_PARTS:
                 config = TransferConfig(
                     multipart_chunksize=round(file_size / equal_parts),
@@ -826,7 +834,7 @@ class HCPHandler:
         local_folder_path: str,
         key: str = "",
         show_progress_bar: bool = False,
-        upload_strategy: UploadStrategy = UploadStrategy.STANDARD,
+        upload_strategy: UploadStrategy = UploadStrategy.DYNAMIC,
         equal_parts: int = 5,
     ) -> None:
         r"""
