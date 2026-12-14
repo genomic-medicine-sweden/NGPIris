@@ -1,6 +1,5 @@
 import re
 from configparser import ConfigParser
-from enum import Enum
 from pathlib import Path
 from sys import setrecursionlimit
 from typing import TYPE_CHECKING, Any

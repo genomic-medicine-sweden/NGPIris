@@ -12,7 +12,6 @@ from bitmath import SI, Byte
 from bitmath import parse_string as bitmath_parse
 from tabulate import tabulate
 
-from NGPIris import HCPHandler
 from NGPIris.cli.helpers import (
     add_trailing_slash,
     create_HCPHandler,
@@ -44,6 +43,8 @@ from NGPIris.utils.utils import base64_hashing, md5_hashing
 
 if TYPE_CHECKING:
     from click.core import Context
+
+    from NGPIris import HCPHandler
 
 
 @click.group(cls=SectionedGroup)
