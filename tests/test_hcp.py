@@ -194,7 +194,7 @@ def test_upload_file(custom_config: CustomConfig) -> None:
         custom_config.hcp_h.upload_file(
             custom_config.test_file_path,
             key,
-            upload_mode=mode,
+            upload_strategy=mode,
         )
         custom_config.hcp_h.delete_object(key)
 
