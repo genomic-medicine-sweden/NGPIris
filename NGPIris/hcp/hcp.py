@@ -1,5 +1,4 @@
 import re
-from configparser import ConfigParser
 from pathlib import Path
 from sys import setrecursionlimit
 from typing import TYPE_CHECKING, Any
