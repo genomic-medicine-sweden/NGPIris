@@ -95,12 +95,18 @@ After identifying what buckets we have access to, we can now list the contents o
   :no-index:
   :no-index-entry:
 
+.. automethod:: NGPIris.HCPHandler.mount_bucket
+  :no-index:
+  :no-index-entry:
+
 .. automethod:: NGPIris.HCPHandler.list_objects
   :no-index:
   :no-index-entry:
 ```
 
 :::
+
+Note that {py:meth}`~NGPIris.HCPHandler.list_objects` takes a parameter {py:obj}`path_key` with the "root" of the bucket being the default value. Use this parameter for getting objects in sub-folders.
 
 ## {term}`NGPi`/{term}`HCI` examples and best practices
 
