@@ -2,7 +2,7 @@ import re
 from configparser import ConfigParser
 from pathlib import Path
 from sys import setrecursionlimit
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, Literal, overload
 from warnings import deprecated
 from xml.etree import ElementTree as ET
 
@@ -55,6 +55,7 @@ from NGPIris.hcp.types import (
     GetObjectOutput,
     GETResponseData,
     HeadObjectOutput,
+    ListObjectsInclude,
     ModifyBucketOptions,
     MQE_ResultSet,
     NamespaceInformation,
@@ -593,9 +594,32 @@ class HCPHandler:
 
     # ---------------------------- Object methods ----------------------------
 
+    @overload
     def list_objects(
         self,
         path_key: str = "",
+        *,
+        include: Literal[ListObjectsInclude.FILES],
+    ) -> Generator[FileObject, Any]: ...
+    @overload
+    def list_objects(
+        self,
+        path_key: str = "",
+        *,
+        include: Literal[ListObjectsInclude.FOLDERS],
+    ) -> Generator[FolderObject, Any]: ...
+    @overload
+    def list_objects(
+        self,
+        path_key: str = "",
+        *,
+        include: Literal[ListObjectsInclude.BOTH] = ListObjectsInclude.BOTH,
+    ) -> Generator[FolderObject | FileObject, Any]: ...
+    def list_objects(
+        self,
+        path_key: str = "",
+        *,
+        include: ListObjectsInclude = ListObjectsInclude.BOTH,
     ) -> Generator[FolderObject | FileObject, Any]:
         r"""
         List all objects in the mounted bucket as a generator.
@@ -622,20 +646,25 @@ class HCPHandler:
         )
 
         for page in pages:
-            for folder_object in page.get("CommonPrefixes", []):
-                key = folder_object.get("Prefix", "")
-                folder_object_metadata = self.get_object_metadata(
-                    key,
-                )
-                yield from_HeadObjectOutput_to_FolderObject(
-                    folder_object_metadata, key
-                )
+            # Handle folder objects
+            if include in [ListObjectsInclude.FOLDERS, ListObjectsInclude.BOTH]:
+                for folder_object in page.get("CommonPrefixes", []):
+                    key = folder_object.get("Prefix", "")
+                    folder_object_metadata = self.get_object_metadata(
+                        key,
+                    )
+                    yield from_HeadObjectOutput_to_FolderObject(
+                        folder_object_metadata, key
+                    )
 
             # Handle file objects
-            for file_object_metadata in page.get("Contents", []):
-                key = file_object_metadata.get("Key", "")
-                if key != path_key:
-                    yield from_ObjectTypeDef_to_FileObject(file_object_metadata)
+            if include in [ListObjectsInclude.FILES, ListObjectsInclude.BOTH]:
+                for file_object_metadata in page.get("Contents", []):
+                    key = file_object_metadata.get("Key", "")
+                    if key != path_key:
+                        yield from_ObjectTypeDef_to_FileObject(
+                            file_object_metadata
+                        )
 
     def download_file(
         self,
