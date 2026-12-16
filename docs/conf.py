@@ -64,6 +64,7 @@ intersphinx_mapping = {
         "https://typing-extensions.readthedocs.io/en/latest/",
         None,
     ),
+    "icecream": ("https://github.com/gruns/icecream", None),
 }
 
 
