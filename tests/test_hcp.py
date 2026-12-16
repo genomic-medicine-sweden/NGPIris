@@ -5,6 +5,7 @@ from icecream import ic
 from pytest import fail
 
 from NGPIris import HCPHandler
+from NGPIris.hcp.types import UploadMode
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -180,7 +181,7 @@ def test_upload_file(custom_config: CustomConfig) -> None:
     custom_config.hcp_h.delete_object(key2)
 
     # Test every upload mode
-    for mode in HCPHandler.UploadMode:
+    for mode in UploadMode:
         key = (
             str(custom_config.test_file_path).split("/")[-1]
             + "_"
