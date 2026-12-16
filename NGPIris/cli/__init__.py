@@ -806,8 +806,8 @@ def search(
                 -1,
             )
         case "OBJECT_ONLY":
-            for result in search_results:
-                click.echo(result["objectPath"])
+            for search_result in search_results:
+                click.echo(unquote(search_result["objectPath"])[1:])
 
 
 # ---------------------------- Utility commands ----------------------------

@@ -420,6 +420,16 @@ class UploadStrategy(Enum):
     EQUAL_PARTS = "equal_parts"
 
 
+class ListObjectsInclude(Enum):
+    """
+    Enum for what to list when listing objects.
+    """
+
+    FILES = "files"
+    FOLDERS = "folders"
+    BOTH = "both"
+
+
 # Mappings from one type to another --------------------------------------------
 
 
