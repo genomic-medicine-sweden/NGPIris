@@ -58,14 +58,16 @@ intersphinx_mapping = {
         "https://docs.aws.amazon.com/boto3/latest/",
         None,
     ),
+    "botocore": ("https://docs.aws.amazon.com/botocore/latest/", None),
     "bitmath": ("https://bitmath.readthedocs.io/en/latest/", None),
     "requests": ("https://requests.readthedocs.io/en/latest/", None),
     "typing-extensions": (
         "https://typing-extensions.readthedocs.io/en/latest/",
         None,
     ),
-    "icecream": ("https://github.com/gruns/icecream", None),
 }
+
+intersphinx_disabled_reftypes = ["*"]
 
 
 templates_path = ["_templates"]
