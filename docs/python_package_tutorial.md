@@ -47,6 +47,17 @@ hcp_h = HCPHandler("path/to/credentials.json")
 
 After [making sure that our credentials are correct](#parse-creds), the next step is to see what buckets are available to us and also what they contain.
 
+:::{note}
+In the tutorial, we use {py:func}`~icecream.ic` from the {py:mod}`icecream` package for making the output more readable. The package is included in the `dev` dependency group:
+
+```sh
+uv sync --dev
+```
+
+If you prefer, you can always substitute the use of {py:func}`~icecream.ic` to alternatives like {py:func}`print` or {py:func}`~pprint.pprint`.
+
+:::
+
 ```{literalinclude} tutorial_code_snipets/bucket_listing.py
 
 ```
