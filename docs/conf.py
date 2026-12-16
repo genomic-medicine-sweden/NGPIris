@@ -5,8 +5,11 @@
 # For the full list of built-in configuration values, see the documentation:
 # https://www.sphinx-doc.org/en/master/usage/configuration.html
 
+from importlib import import_module
 from pathlib import Path
 from tomllib import load
+
+from botocore.exceptions import ClientError
 
 with Path("../pyproject.toml").open("rb") as f:
     pyproject = load(f)
@@ -29,8 +32,9 @@ version = project_version
 extensions = [
     "sphinx_click",
     "sphinx.ext.autodoc",
-    "sphinx.ext.intersphinx",
+    "sphinx.ext.napoleon",
     "sphinx_autodoc_typehints",
+    "sphinx.ext.intersphinx",
     "sphinx.ext.viewcode",
     "sphinx.ext.todo",
     "myst_parser",
@@ -94,12 +98,38 @@ typehints_use_rtype = False
 
 # -- Options for autodoc -------------------------------------------------
 
-# autodoc_typehints = "both"
+autodoc_typehints = "none"
 autodoc_preserve_defaults = True
 autodoc_member_order = "bysource"
 autoclass_content = "init"
+autodoc_use_legacy_class_based = True
 
 # -- Options for todo extension ----------------------------------------------
 # https://www.sphinx-doc.org/en/master/usage/extensions/todo.html#configuration
 
 todo_include_todos = True
+
+# --
+
+TYPE_CHECKING_IMPORTS = {
+    "NGPIris.hcp.hcp": {
+        "ClientError": "botocore.exceptions.ClientError",
+        "Generator": "collections.abc.Generator",
+    },
+    "NGPIris.hcp.helpers": {
+        "ClientError": "botocore.exceptions.ClientError",
+    },
+}
+
+
+def resolve_type_checking_imports(app):
+    for module_name, imports in TYPE_CHECKING_IMPORTS.items():
+        module = import_module(module_name)
+
+        for name, path in imports.items():
+            source, attr = path.rsplit(".", 1)
+            setattr(module, name, getattr(import_module(source), attr))
+
+
+def setup(app):
+    app.connect("builder-inited", resolve_type_checking_imports)
