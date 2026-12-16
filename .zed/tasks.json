@@ -19,7 +19,7 @@
     // * `always` — always show the task's pane, and focus the corresponding tab in it (default)
     // * `no_focus` — always show the task's pane, add the task's tab in it, but don't focus it
     // * `never` — do not alter focus, but still add/reuse the task's tab in its pane
-    "reveal": "always",
+    "reveal": "never",
 
     // Where to place the task's terminal item after starting the task:
     // * `dock` — in the terminal dock, "regular" terminal items' place (default)
