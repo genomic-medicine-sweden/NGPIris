@@ -9,8 +9,13 @@ if TYPE_CHECKING:
     from collections.abc import Callable
 
     from botocore.response import StreamingBody
-    from types_boto3_s3.literals import ObjectStorageClassType
-    from types_boto3_s3.type_defs import ObjectTypeDef
+
+    from NGPIris._vendor.types_boto3.types_boto3_s3.literals import (
+        ObjectStorageClassType,
+    )
+    from NGPIris._vendor.types_boto3.types_boto3_s3.type_defs import (
+        ObjectTypeDef,
+    )
 
 # ruff: noqa: N801
 
