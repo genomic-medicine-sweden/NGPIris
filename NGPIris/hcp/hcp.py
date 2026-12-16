@@ -630,7 +630,7 @@ class HCPHandler:
             Filter string for which keys to list, specifically for finding
             objects in certain folders. Defaults to \"the root\" of the bucket
 
-        :param files_only: If True, only yield file objects.
+        :param include: Choose what type of objects to yield.
 
         :yield: A generator of all objects in specified folder in a bucket
         """
