@@ -47,7 +47,7 @@ hcp_h = HCPHandler("path/to/credentials.json")
 
 After [making sure that our credentials are correct](#parse-creds), the next step is to see what buckets are available to us and also what they contain.
 
-```{literalinclude} tutorial_code_snipets/bucket_and_object_listing.py
+```{literalinclude} tutorial_code_snipets/bucket_listing.py
 
 ```
 
@@ -62,6 +62,29 @@ After [making sure that our credentials are correct](#parse-creds), the next ste
   :no-index-entry:
 
 .. automethod:: NGPIris.HCPHandler.list_buckets
+  :no-index:
+  :no-index-entry:
+```
+
+:::
+
+After identifying what buckets we have access to, we can now list the contents of one of those buckets.
+
+```{literalinclude} tutorial_code_snipets/object_listing.py
+
+```
+
+:::{dropdown} Show datatypes and classes
+:animate: fade-in-slide-down
+:icon: code
+:color: primary
+
+```{eval-rst}
+.. autoclass:: NGPIris.HCPHandler
+  :no-index:
+  :no-index-entry:
+
+.. automethod:: NGPIris.HCPHandler.list_objects
   :no-index:
   :no-index-entry:
 ```
