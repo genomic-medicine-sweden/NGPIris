@@ -202,7 +202,7 @@ class HCPHandler:
         if not self.use_ssl:
             disable_warnings()
 
-        s3_config = Config(  # Change this
+        s3_config = Config(
             s3={
                 "addressing_style": "path",
                 "payload_signing_enabled": True,
