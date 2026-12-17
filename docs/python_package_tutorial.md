@@ -79,6 +79,8 @@ If you prefer, you can always substitute the use of {py:func}`~icecream.ic` to a
 
 :::
 
+---
+
 After identifying what buckets we have access to, we can now list the contents of one of those buckets.
 
 ```{literalinclude} tutorial_code_snipets/object_listing.py
@@ -107,6 +109,8 @@ After identifying what buckets we have access to, we can now list the contents o
 :::
 
 Note that {py:meth}`~NGPIris.HCPHandler.list_objects` takes an optional parameter {py:obj}`path_key` with the "root" of the bucket being the default value. Use this parameter for getting objects in sub-folders.
+
+---
 
 ## {term}`NGPi`/{term}`HCI` examples and best practices
 
