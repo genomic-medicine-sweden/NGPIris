@@ -1,14 +1,17 @@
-# ruff: noqa: SLF001
-
+# ruff: noqa: SLF001  # noqa: N999
+import re
 import sys
+from collections import OrderedDict
 from json import dump
 from pathlib import Path
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
+from urllib.parse import unquote
 
 import click
+from bitmath import SI, Byte
+from bitmath import parse_string as bitmath_parse
 from tabulate import tabulate
 
-from NGPIris import HCPHandler
 from NGPIris.cli.helpers import (
     add_trailing_slash,
     create_HCPHandler,
@@ -16,20 +19,32 @@ from NGPIris.cli.helpers import (
     download_folder,
     ensure_destination_dir,
     format_object_sizes,
+    list_file_objects,
     render_objects_table,
 )
 from NGPIris.cli.sections import SectionedGroup
+from NGPIris.cli.types import (
+    ListBucketsOutputMode,
+    ListObjectsOutputMode,
+    TupleWithChoice,
+)
 from NGPIris.hcp.exceptions import (
     IsFileObjectError,
-    IsFolderObjectError,
     ObjectDoesNotExistError,
+)
+from NGPIris.hcp.types import (
+    FileObject,
+    HardQuotaString,
+    ModifyBucketOptions,
+    Unit,
+    UploadMode,
 )
 from NGPIris.utils.utils import base64_hashing, md5_hashing
 
 if TYPE_CHECKING:
-    from collections.abc import Generator
-
     from click.core import Context
+
+    from NGPIris import HCPHandler
 
 
 @click.group(cls=SectionedGroup)
@@ -87,7 +102,7 @@ def cli(
     is_flag=True,
 )
 @click.pass_context
-def copy(  # noqa: PLR0913
+def copy(
     context: Context,
     bucket: str,
     source: str,
@@ -117,57 +132,6 @@ def copy(  # noqa: PLR0913
 
 @cli.command(
     section="Object commands",
-    short_help="Move objects in a bucket/namespace on the HCP.",
-)
-@click.argument("bucket")
-@click.argument("source")
-@click.argument("destination")
-@click.option(
-    "-db",
-    "--destination_bucket",
-    help="Choose another destination bucket than the source bucket",
-    default="",
-)
-@click.option(
-    "-dr",
-    "--dry_run",
-    help=(
-        "Simulate the command execution without making actual changes. "
-        "Useful for testing and verification"
-    ),
-    is_flag=True,
-)
-@click.pass_context
-def move(  # noqa: PLR0913
-    context: Context,
-    bucket: str,
-    source: str,
-    destination: str,
-    destination_bucket: str,
-    dry_run: bool,
-) -> None:
-    """
-    Move objects in a bucket/namespace on the HCP.
-
-    BUCKET is the bucket where SOURCE is.
-
-    SOURCE is the object to be moved.
-
-    DESTINATION is the destination path (the path where the object will be
-    moved to).
-    """
-    hcp_h: HCPHandler = create_HCPHandler(context)
-    hcp_h.mount_bucket(bucket)
-    if not dry_run:
-        hcp_h.move_file(source, destination, destination_bucket)
-    else:
-        click.echo(
-            'This command would have moved the file object "' + source + '"',
-        )
-
-
-@cli.command(
-    section="Object commands",
     short_help="Delete objects in a bucket/namespace on the HCP.",
 )
 @click.argument("bucket")
@@ -181,27 +145,12 @@ def move(  # noqa: PLR0913
     ),
     is_flag=True,
 )
-@click.option(
-    "-m",
-    "--mode",
-    type=click.Choice(
-        ["file", "folder"],
-        case_sensitive=False,
-    ),
-    default="folder",
-    help=(
-        "Allows for selection of between two modes: `files` or `folder`. "
-        "`files` is for deleting individual files, while `folder` is for "
-        "deleting a folder. `folder` is default mode"
-    ),
-)
 @click.pass_context
 def delete(
     context: Context,
     bucket: str,
     hcp_object: str,
     dry_run: bool,
-    mode: str,
 ) -> None:
     """
     Delete objects in a bucket/namespace on the HCP.
@@ -212,42 +161,22 @@ def delete(
     """
     hcp_h: HCPHandler = create_HCPHandler(context)
     hcp_h.mount_bucket(bucket)
+    obj = hcp_h.get_object(hcp_object)
     if not dry_run:
-        match mode:
-            case "file":
-                try:
-                    click.echo(hcp_h.delete_object(hcp_object))
-                except IsFolderObjectError:
-                    click.echo(
-                        'The object "'
-                        + hcp_object
-                        + '" is a folder object. Please use `-m folder` for '
-                        + "this object",
-                        err=True,
-                    )
-                    sys.exit(1)
-            case "folder":
-                try:
-                    click.echo(hcp_h.delete_folder(hcp_object))
-                except ObjectDoesNotExistError:
-                    click.echo(
-                        'The object "'
-                        + hcp_object
-                        + '" does not exist as folder. If your intention was to'
-                        + "delete a single file object, please use `-m file`"
-                        + "for this object",
-                        err=True,
-                    )
-                    sys.exit(1)
+        match obj["IsFile"]:
+            case True:
+                click.echo(hcp_h.delete_object(obj["Key"]))
+            case False:
+                click.echo(hcp_h.delete_folder(obj["Key"]))
     else:
-        match mode:
-            case "file":
+        match obj["IsFile"]:
+            case True:
                 click.echo(
                     'This command would have deleted the file object "'
                     + hcp_object
                     + '"',
                 )
-            case "folder":
+            case False:
                 click.echo(
                     'By deleting "'
                     + hcp_object
@@ -256,9 +185,10 @@ def delete(
                 )
                 render_objects_table(
                     format_object_sizes(
-                        hcp_h.list_objects(
-                            hcp_object,
-                            files_only=True,
+                        list_file_objects(
+                            hcp_h.list_objects(
+                                hcp_object,
+                            )
                         )
                     ),
                     -1,
@@ -296,7 +226,7 @@ def delete(
     is_flag=True,
 )
 @click.pass_context
-def download(  # noqa: PLR0913
+def download(
     context: Context,
     bucket: str,
     source: str,
@@ -320,10 +250,10 @@ def download(  # noqa: PLR0913
 
     destination_path = ensure_destination_dir(destination)
 
-    is_folder = hcp_h._is_object_folder(source)
+    obj = hcp_h.get_object(source)
 
     if dry_run:
-        if is_folder:
+        if obj["IsFile"] is False:
             click.echo(
                 'This command would have downloaded the folder "'
                 + source
@@ -338,10 +268,16 @@ def download(  # noqa: PLR0913
             )
         return
 
-    if is_folder:
+    if obj["IsFile"] is False:
         download_folder(source, destination_path, ignore_warning, hcp_h)
     else:
-        download_file(source, destination_path, ignore_warning, force, hcp_h)
+        download_file(
+            obj,
+            destination_path,
+            ignore_warning,
+            force,
+            hcp_h.download_file,
+        )
 
 
 @cli.command(
@@ -359,13 +295,6 @@ def download(  # noqa: PLR0913
     default=25,
 )
 @click.option(
-    "-p",
-    "--pagination",
-    help="Output as a paginator",
-    default=False,
-    is_flag=True,
-)
-@click.option(
     "-fo",
     "--files-only",
     help="Output only file objects",
@@ -373,21 +302,23 @@ def download(  # noqa: PLR0913
     is_flag=True,
 )
 @click.option(
-    "-e",
-    "--extended-information",
-    help="Output the fully extended information for each object",
-    default=False,
-    is_flag=True,
+    "-o",
+    "--output_mode",
+    help="Choose how verbose the output should be",
+    type=click.Choice(
+        ListObjectsOutputMode,
+        case_sensitive=False,
+    ),
+    default=ListObjectsOutputMode.FULL,
 )
 @click.pass_context
-def list_objects(  # noqa: PLR0913
+def list_objects(
     context: Context,
     bucket: str,
     path: str | None,
     batch_size: int,
-    pagination: bool,
     files_only: bool,
-    extended_information: bool,
+    output_mode: ListObjectsOutputMode,
 ) -> None:
     """
     List the objects in a certain bucket/namespace on the HCP.
@@ -396,33 +327,8 @@ def list_objects(  # noqa: PLR0913
 
     PATH is an optional argument for where to list the objects
     """
-
-    def list_objects_pagination_generator(
-        hcp_h: HCPHandler,
-        path: str,
-        output_mode: HCPHandler.ListObjectsOutputMode,
-        files_only: bool,
-    ) -> Generator[str, Any]:
-        """
-        Handle object list as a paginator that `click` can handle.
-        It works slightly different from `list_objects` in `hcp.py` in order to
-        make the output printable in a terminal
-        """  # noqa: D415, D400
-        objects = hcp_h.list_objects(
-            path,
-            output_mode=output_mode,
-            files_only=files_only,
-        )
-        for obj in objects:
-            yield str(obj) + "\n"
-
     hcp_h: HCPHandler = create_HCPHandler(context)
     hcp_h.mount_bucket(bucket)
-    output_mode = (
-        HCPHandler.ListObjectsOutputMode.EXTENDED
-        if extended_information
-        else HCPHandler.ListObjectsOutputMode.SIMPLE
-    )
 
     if path and not hcp_h._is_object_folder(path):
         msg = "The provided path is a file, which is not a valid path"
@@ -437,26 +343,21 @@ def list_objects(  # noqa: PLR0913
     else:
         path_with_slash = ""
 
-    if pagination:
-        click.echo_via_pager(
-            list_objects_pagination_generator(
-                hcp_h,
+    if files_only:
+        objects = list_file_objects(
+            hcp_h.list_objects(
                 path_with_slash,
-                output_mode,
-                files_only,
-            ),
+            )
         )
     else:
-        render_objects_table(
-            format_object_sizes(
-                hcp_h.list_objects(
-                    path_with_slash,
-                    output_mode=output_mode,
-                    files_only=files_only,
-                )
-            ),
-            batch_size,
+        objects = hcp_h.list_objects(
+            path_with_slash,
         )
+
+    render_objects_table(
+        output_mode.only_selected_fields(format_object_sizes(objects)),
+        batch_size,
+    )
 
 
 @cli.command(
@@ -499,7 +400,7 @@ def list_objects(  # noqa: PLR0913
     default=5,
 )
 @click.pass_context
-def upload(  # noqa: PLR0913
+def upload(
     context: Context,
     bucket: str,
     source: str,
@@ -524,7 +425,7 @@ def upload(  # noqa: PLR0913
         )
         sys.exit(1)
 
-    upload_mode_choice = HCPHandler.UploadMode(upload_mode.lower())
+    upload_mode_choice = UploadMode(upload_mode.lower())
 
     hcp_h: HCPHandler = create_HCPHandler(context)
     hcp_h.mount_bucket(bucket)
@@ -545,6 +446,7 @@ def upload(  # noqa: PLR0913
                 destination,
                 upload_mode=upload_mode_choice,
                 equal_parts=equal_parts,
+                show_progress_bar=True,
             )
     else:
         file_name = Path(source).name
@@ -563,6 +465,7 @@ def upload(  # noqa: PLR0913
                 destination,
                 upload_mode=upload_mode_choice,
                 equal_parts=equal_parts,
+                show_progress_bar=True,
             )
 
 
@@ -591,6 +494,8 @@ def create_bucket(
 ) -> None:
     """
     Create a bucket/namespace on the HCP.
+
+    BUCKET is the name for the new bucket.
     """
     hcp_h: HCPHandler = create_HCPHandler(context)
     if not dry_run:
@@ -624,6 +529,8 @@ def delete_bucket(
 ) -> None:
     """
     Delete a bucket/namespace on the HCP.
+
+    BUCKET is the name of the bucket to be deleted.
     """
     hcp_h: HCPHandler = create_HCPHandler(context)
     if not dry_run:
@@ -639,29 +546,207 @@ def delete_bucket(
 
 @cli.command(
     section="Bucket commands",
+    short_help="Modify a bucket/namespace on the HCP.",
+)
+@click.argument("bucket")
+@click.option(
+    "-d",
+    "--description",
+    help="Edit description of the bucket.",
+    type=str,
+)
+@click.option(
+    "-hq",
+    "--hard-quota",
+    type=TupleWithChoice([int, click.Choice(Unit.__args__)]),
+    help="Edit the hard quota of the bucket. When entering a hard quota make "
+    "sure to enter the size as an integer and then the unit "
+    + str(Unit.__args__)
+    + " with whitespace inbetween. For example: 1 TB or 36 GB",
+)
+@click.option(
+    "-o",
+    "--owner",
+    help="Edit the owner of the bucket.",
+    type=str,
+)
+@click.option(
+    "-re",
+    "--replication-enabled",
+    help="Edit if replication should be enabled or not on the bucket.",
+    type=bool,
+)
+@click.option(
+    "-se",
+    "--search-enabled",
+    help="Edit if MQE search should be enabled or not on the bucket.",
+    type=bool,
+)
+@click.option(
+    "-sq",
+    "--soft-quota",
+    type=int,
+    help="Edit the soft quota of the bucket.",
+)
+@click.option(
+    "-ie",
+    "--indexing-enabled",
+    help="Edit if MQE indexing should be enabled or not on the bucket.",
+    type=bool,
+)
+@click.option(
+    "-dr",
+    "--dry_run",
+    help=(
+        "Simulate the command execution without making actual changes. "
+        "Useful for testing and verification"
+    ),
+    is_flag=True,
+)
+@click.option(
+    "-s",
+    "--silent",
+    help=("Silence the output of this command"),
+    is_flag=True,
+)
+@click.pass_context
+def modify_bucket(  # noqa: PLR0913, PLR0917
+    context: Context,
+    bucket: str,
+    description: str | None,
+    hard_quota: tuple[int, Unit] | None,
+    owner: str | None,
+    replication_enabled: bool | None,
+    search_enabled: bool | None,
+    soft_quota: int | None,
+    indexing_enabled: bool | None,
+    dry_run: bool,
+    silent: bool,
+) -> None:
+    """
+    Modify a bucket/namespace on the HCP. At least one of the options for this
+    command must be supplied in order to modify the bucket.
+
+    BUCKET is the name of the bucket to be modified.
+    """
+    hcp_h: HCPHandler = create_HCPHandler(context)
+    before = hcp_h._get_namespace_information(bucket)
+
+    keys_values: list[tuple[str, str | int | bool | HardQuotaString | None]] = [
+        ("description", description),
+        ("owner", owner),
+        ("replicationEnabled", replication_enabled),
+        ("searchEnabled", search_enabled),
+        ("softQuota", soft_quota),
+        ("indexingEnabled", indexing_enabled),
+    ]
+    if hard_quota:
+        hard_quota_string: HardQuotaString = {
+            "size": hard_quota[0],
+            "unit": hard_quota[1],
+        }
+        keys_values.append(("hardQuota", hard_quota_string))
+
+    options: ModifyBucketOptions = {}
+    for key, value in keys_values:
+        if value is not None:
+            options[key] = value
+
+    option_keys, before_new, options_new = ([], [], [])
+    for key, value in options.items():
+        if key in before:
+            option_keys.append(key)
+            before_new.append(before[key])
+            options_new.append(
+                str(value["size"]) + " " + value["unit"]  # pyright: ignore[reportIndexIssue]
+            ) if key == "hardQuota" else options_new.append(value)
+
+    diff = {
+        "Option": option_keys,
+        "Before": before_new,
+        "After": options_new,
+    }
+
+    dry_run_msg = ""
+    if not dry_run:
+        hcp_h.modify_bucket(bucket, options)
+    else:
+        dry_run_msg = (
+            'This command would have modified the bucket called "'
+            + bucket
+            + '"'
+            + " in to have the following values:\n"
+        )
+    if not silent:
+        click.echo(dry_run_msg + tabulate(diff, headers="keys"))
+
+
+@cli.command(
+    section="Bucket commands",
     short_help="List the available buckets/namespaces on the HCP.",
 )
 @click.option(
     "-o",
     "--output_mode",
-    help="Choose how verbose the output should",
+    help="Choose how verbose the output should be",
     type=click.Choice(
-        HCPHandler.ListBucketsOutputMode,
+        ListBucketsOutputMode,
         case_sensitive=False,
     ),
-    default=HCPHandler.ListBucketsOutputMode.EXTENDED,
+    default=ListBucketsOutputMode.EXTENDED,
 )
 @click.pass_context
-def list_buckets(
-    context: Context, output_mode: HCPHandler.ListBucketsOutputMode
-) -> None:
+def list_buckets(context: Context, output_mode: ListBucketsOutputMode) -> None:
     """
     List the available buckets/namespaces on the HCP.
     """
     hcp_h: HCPHandler = create_HCPHandler(context)
+
+    buckets_all_information = hcp_h.list_buckets()
+
+    output_list = []
+    for bucket in buckets_all_information:
+        # Turn headers from camelCase to human readable text
+        bucket_ = {
+            re.sub(r"(?<=[a-z])([A-Z])", r" \1", k).capitalize(): _
+            for k, _ in bucket.items()
+        }
+
+        bucket_["Ingested volume"] = str(
+            Byte(bucket_["Ingested volume"]).best_prefix(SI)
+        )
+
+        storage_capacity_used_bytes = Byte(
+            bucket_["Storage capacity used"]
+        ).best_prefix(SI)
+        bucket_["Storage capacity used"] = str(storage_capacity_used_bytes)
+
+        hard_quota_bytes = bitmath_parse(bucket_["Hard quota"]).best_prefix(SI)
+        bucket_["Hard quota"] = str(hard_quota_bytes)
+
+        bucket_["Soft quota (%)"] = bucket_["Soft quota"]
+        del bucket_["Soft quota"]
+
+        extra_info = {
+            "Storage capacity used (%)": round(
+                storage_capacity_used_bytes / hard_quota_bytes, 3
+            )
+            * 100
+        }
+
+        fields = bucket_ | extra_info
+        if output_mode.field_order():
+            field_order = output_mode.field_order()
+        else:
+            field_order = fields.keys()
+
+        output_list.append(
+            OrderedDict((field, fields[field]) for field in field_order)
+        )
+
     click.echo(
         tabulate(
-            hcp_h.list_buckets(output_mode),
+            output_list,
             headers="keys",
             disable_numparse=True,
         )
@@ -678,18 +763,21 @@ def list_buckets(
 @click.argument("bucket")
 @click.argument("search_string")
 @click.option(
-    "-e",
-    "--extended-information",
-    help="Display additional information for each search result",
-    default=False,
-    is_flag=True,
+    "-o",
+    "--output_mode",
+    help="Choose how verbose the output should be",
+    type=click.Choice(
+        ListObjectsOutputMode,
+        case_sensitive=False,
+    ),
+    default=ListObjectsOutputMode.FULL,
 )
 @click.pass_context
 def search(
     context: Context,
     bucket: str,
     search_string: str,
-    extended_information: bool,
+    output_mode: ListObjectsOutputMode,
 ) -> None:
     """
     Search objects in a bucket/namespace using the HCP metadata index.
@@ -703,14 +791,24 @@ def search(
     search_results = hcp_h.mqe_search_in_bucket(search_string)
 
     click.echo("Search results:")
-    if extended_information:
-        render_objects_table(
-            format_object_sizes(search_results),
-            -1,
-        )
-    else:
-        for result in search_results:
-            click.echo(result["Key"])
+    match output_mode.name:
+        case "FULL":
+            render_objects_table(
+                format_object_sizes(
+                    (
+                        FileObject(  # pyright: ignore[reportCallIssue]
+                            Key=unquote(search_result["objectPath"])[1:],
+                            IsFile=True,
+                            Size=search_result["size"],
+                        )
+                    )
+                    for search_result in search_results
+                ),
+                -1,
+            )
+        case "OBJECT_ONLY":
+            for search_result in search_results:
+                click.echo(unquote(search_result["objectPath"])[1:])
 
 
 # ---------------------------- Utility commands ----------------------------
@@ -795,7 +893,7 @@ def iris_generate_credentials_file(path: str, name: str) -> None:
         },
     }
 
-    name = name.split(".")[0] + ".json"
+    name = name.split(".", maxsplit=1)[0] + ".json"
     if path:
         if not path[-1] == "/":
             path += "/"

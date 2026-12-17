@@ -5,6 +5,7 @@ from icecream import ic
 from pytest import fail
 
 from NGPIris import HCPHandler
+from NGPIris.hcp.types import UploadMode
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -35,8 +36,8 @@ def _without_mounting(
 
 
 # --------------------------- Helper classes ---------------------------------
-class HandleUploadTests:
-    def __init__(
+class HandleUploadTests:  # noqa: D101
+    def __init__(  # noqa: D107
         self,
         custom_config: CustomConfig,
         upload_type: Literal["file", "folder"],
@@ -48,7 +49,7 @@ class HandleUploadTests:
         self.folder_or_file_path: str = folder_or_file_path
         self.key: str = key
 
-    def __enter__(self):
+    def __enter__(self) -> None:  # noqa: D105
         match self.upload_type:
             case "file":
                 upload_method = self.custom_config.hcp_h.upload_file
@@ -57,7 +58,7 @@ class HandleUploadTests:
 
         upload_method(self.folder_or_file_path, self.key)
 
-    def __exit__(
+    def __exit__(  # noqa: D105
         self,
         exception_type: type[BaseException] | None,
         exception_value: BaseException | None,
@@ -180,7 +181,7 @@ def test_upload_file(custom_config: CustomConfig) -> None:
     custom_config.hcp_h.delete_object(key2)
 
     # Test every upload mode
-    for mode in HCPHandler.UploadMode:
+    for mode in UploadMode:
         key = (
             str(custom_config.test_file_path).split("/")[-1]
             + "_"
@@ -448,40 +449,6 @@ def test_copy_file_to_other_bucket(custom_config: CustomConfig) -> None:
 
     custom_config.hcp_h.mount_bucket("TempBucket")
     custom_config.hcp_h.delete_object(key + "_copy")
-    custom_config.hcp_h.delete_bucket("TempBucket")
-
-
-# move_file
-def test_move_file(custom_config: CustomConfig) -> None:
-    test_mount_bucket(custom_config)
-    key = str(custom_config.test_file_path).split("/")[-1]
-    custom_config.hcp_h.upload_file(
-        custom_config.test_file_path,
-        key,
-    )
-
-    custom_config.hcp_h.move_file(key, key + "_moved")
-
-    custom_config.hcp_h.delete_object(key + "_moved")
-
-
-def test_move_file_to_other_bucket(custom_config: CustomConfig) -> None:
-    test_mount_bucket(custom_config)
-    custom_config.hcp_h.create_bucket("TempBucket")
-    key = str(custom_config.test_file_path).split("/")[-1]
-    custom_config.hcp_h.upload_file(
-        custom_config.test_file_path,
-        key,
-    )
-
-    custom_config.hcp_h.move_file(
-        key,
-        key + "_moved",
-        "TempBucket",
-    )
-
-    custom_config.hcp_h.mount_bucket("TempBucket")
-    custom_config.hcp_h.delete_object(key + "_moved")
     custom_config.hcp_h.delete_bucket("TempBucket")
 
 

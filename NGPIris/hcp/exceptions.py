@@ -14,15 +14,27 @@ class UnableToParseEndpointError(Exception):
 
 
 # -------------- MAPI request exceptions --------------
+class BadRequestError(Exception):
+    """
+    The given request was not accepted when making a MAPI request (400).
+    """
+
+
 class NotSufficientPermissionsError(Exception):
     """
-    The given permissions where not sufficient when making a MAPI request (403).
+    The given permissions were not sufficient when making a MAPI request (403).
     """
 
 
 class NotFoundError(Exception):
     """
     The given request path was not found when making a MAPI request (404).
+    """
+
+
+class IncorrectPostDataError(Exception):
+    """
+    The given request POST data is not correct.
     """
 
 
@@ -67,6 +79,12 @@ class BucketNotFoundError(Exception):
 class BucketForbiddenError(Exception):
     """
     The credentials used do not have permission to reach this bucket.
+    """
+
+
+class UnknownBucketError(Exception):
+    """
+    An unknown error when connecting to the bucket occurred.
     """
 
 
