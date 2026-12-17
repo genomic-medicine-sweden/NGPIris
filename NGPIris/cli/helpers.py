@@ -86,15 +86,12 @@ def create_HCPHandler(context: Context) -> HCPHandler:
         }
 
     debug: bool | None = parent_context.params.get("debug")
-    transfer_config: str | None = parent_context.params.get("transfer_config")
-    if transfer_config:
-        hcp_h = HCPHandler(hcp_credentials, custom_config_path=transfer_config)
-    else:
-        hcp_h = HCPHandler(hcp_credentials)
+    hcp_h = HCPHandler(hcp_credentials)
 
     if debug:
         set_stream_logger(name="")
-        click.echo(hcp_h.transfer_config.__dict__)
+        click.echo(hcp_h.STANDARD_UPLOAD_TRANSFER_CONFIG.__dict__)
+        click.echo(hcp_h.STANDARD_DOWNLOAD_TRANSFER_CONFIG.__dict__)
 
     return hcp_h
 

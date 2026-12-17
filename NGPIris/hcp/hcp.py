@@ -1,12 +1,11 @@
 import re
-from configparser import ConfigParser
 from pathlib import Path
 from sys import setrecursionlimit
 from typing import TYPE_CHECKING, Any, Literal, overload
 from warnings import deprecated
 from xml.etree import ElementTree as ET
 
-from bitmath import Byte, TiB
+from bitmath import Byte, MiB, TiB
 from boto3 import client
 from boto3.s3.transfer import TransferConfig
 from botocore.config import Config
@@ -41,6 +40,7 @@ from NGPIris.hcp.helpers import (
     client_error_response_code_handler,
     create_access_control_policy,
     delete_object_response_code_handler,
+    dynamic_chunksize_and_concurrency,
     progress_bar_handler,
     raise_path_error,
 )
@@ -60,7 +60,7 @@ from NGPIris.hcp.types import (
     MQE_ResultSet,
     NamespaceInformation,
     POSTRequestDataWrapper,
-    UploadMode,
+    UploadStrategy,
     UserAccount,
     UserAccountRolesLiterals,
     from_HeadObjectOutput_to_FileObject,
@@ -75,8 +75,6 @@ if TYPE_CHECKING:
 
     from NGPIris.hcp.types import MQE_QueryResult
 
-_KB = 1024
-_MB = _KB * _KB
 
 _MOVE_FILE_DEP_MSG = (
     ":py:meth:`move_file` has been deprecated due to resulting in "
@@ -93,7 +91,6 @@ class HCPHandler:
         self,
         credentials: str | dict[str, str],
         use_ssl: bool = False,
-        custom_config_path: str = "",
     ) -> None:
         """
         Constructor for the :py:class:`HCPHandler` class.
@@ -211,6 +208,15 @@ class HCPHandler:
                 "payload_signing_enabled": True,
             },
             signature_version="s3v4",
+            max_pool_connections=40,
+            connect_timeout=10,
+            read_timeout=300,
+            retries={
+                "mode": "standard",
+                "total_max_attempts": 5,
+            },
+            request_checksum_calculation="when_required",
+            response_checksum_validation="when_required",
         )
 
         self.s3_client = client(
@@ -228,29 +234,22 @@ class HCPHandler:
             unique_id="delete-objects-content-md5",
         )
 
-        if custom_config_path:  # pragma: no cover
-            ini_config = ConfigParser()
-            ini_config.read(custom_config_path)
+        self.STANDARD_UPLOAD_TRANSFER_CONFIG = TransferConfig(
+            multipart_threshold=int(MiB(128).bytes),
+            multipart_chunksize=int(MiB(128).bytes),
+            max_concurrency=20,
+            use_threads=True,
+            preferred_transfer_client="classic",
+        )
 
-            self.transfer_config = TransferConfig(
-                multipart_threshold=ini_config.getint(
-                    "hcp",
-                    "multipart_threshold",
-                ),
-                max_concurrency=ini_config.getint("hcp", "max_concurrency"),
-                multipart_chunksize=ini_config.getint(
-                    "hcp",
-                    "multipart_chunksize",
-                ),
-                use_threads=ini_config.getboolean("hcp", "use_threads"),
-            )
-        else:
-            self.transfer_config = TransferConfig(
-                multipart_threshold=10 * _MB,
-                max_concurrency=30,
-                multipart_chunksize=40 * _MB,
-                use_threads=True,
-            )
+        self.STANDARD_DOWNLOAD_TRANSFER_CONFIG = TransferConfig(
+            multipart_threshold=int(MiB(128).bytes),
+            multipart_chunksize=int(MiB(64).bytes),
+            max_concurrency=5,
+            use_threads=True,
+            num_download_attempts=5,
+            preferred_transfer_client="classic",
+        )
 
     # ---------------------------- MAPI methods ----------------------------
 
@@ -701,7 +700,7 @@ class HCPHandler:
                 "Key": key,
                 "Filename": filename,
                 "Bucket": self._get_mounted_bucket(),
-                "Config": self.transfer_config,
+                "Config": self.STANDARD_DOWNLOAD_TRANSFER_CONFIG,
             },
         )
 
@@ -790,7 +789,7 @@ class HCPHandler:
         local_file_path: str,
         key: str = "",
         show_progress_bar: bool = False,
-        upload_mode: UploadMode = UploadMode.STANDARD,
+        upload_strategy: UploadStrategy = UploadStrategy.DYNAMIC,
         equal_parts: int = 5,
     ) -> None:
         r"""
@@ -802,11 +801,11 @@ class HCPHandler:
             Defaults to the same name as the file
         :param show_progress_bar:
             Boolean choice of displaying a progress bar.
-        :param upload_mode:
+        :param upload_strategy:
             The upload mode of the transfer.
         :param equal_parts:
             The number of equal parts that each file should be divided into when
-            using the HCPHandler.UploadMode.EQUAL_PARTS mode. Default is 5
+            using the HCPHandler.UploadStrategy.EQUAL_PARTS mode. Default is 5
         :raises FileNotFoundError: If ``path`` does not exist
         :raises UnallowedCharacterError: If the \"\\\" is used in the file path
         :raises ObjectAlreadyExistError:
@@ -826,14 +825,22 @@ class HCPHandler:
             msg = 'The object "' + key + '" already exist in the mounted bucket'
             raise ObjectAlreadyExistError(msg)
 
-        file_size: int = Path(local_file_path).stat().st_size
+        file_size = Path(local_file_path).stat().st_size
 
-        match upload_mode:
-            case UploadMode.STANDARD:
-                config = self.transfer_config
-            case UploadMode.SIMPLE:
-                config = TransferConfig(multipart_chunksize=file_size)
-            case UploadMode.EQUAL_PARTS:
+        config = self.STANDARD_UPLOAD_TRANSFER_CONFIG
+
+        match upload_strategy:
+            case UploadStrategy.STANDARD:
+                # Change nothing with the config
+                pass
+            case UploadStrategy.DYNAMIC:
+                chunksize, concurrency = dynamic_chunksize_and_concurrency(
+                    Byte(file_size)
+                )
+                config.multipart_threshold = int(MiB(16).bytes)
+                config.multipart_chunksize = chunksize
+                config.max_request_concurrency = concurrency
+            case UploadStrategy.EQUAL_PARTS:
                 config = TransferConfig(
                     multipart_chunksize=round(file_size / equal_parts),
                 )
@@ -856,7 +863,7 @@ class HCPHandler:
         local_folder_path: str,
         key: str = "",
         show_progress_bar: bool = False,
-        upload_mode: UploadMode = UploadMode.STANDARD,
+        upload_strategy: UploadStrategy = UploadStrategy.DYNAMIC,
         equal_parts: int = 5,
     ) -> None:
         r"""
@@ -873,13 +880,13 @@ class HCPHandler:
 
         :param upload_mode:
             The upload mode of the transfer is any of the following:
-                HCPHandler.UploadMode.STANDARD,
-                HCPHandler.UploadMode.SIMPLE,
-                HCPHandler.UploadMode.EQUAL_PARTS\n
+                UploadStrategy.STANDARD,
+                UploadStrategy.SIMPLE,
+                UploadStrategy.EQUAL_PARTS\n
 
         :param equal_parts:
             The number of equal parts that each file should be divided into when
-            using the HCPHandler.UploadMode.EQUAL_PARTS mode. Default is 5
+            using the UploadStrategy.EQUAL_PARTS mode. Default is 5
 
         :raises FileNotFoundError: If ``path`` does not exist
         """
@@ -896,7 +903,7 @@ class HCPHandler:
                     str(file_or_folder),
                     str(Path(key) / file_or_folder.name),
                     show_progress_bar=show_progress_bar,
-                    upload_mode=upload_mode,
+                    upload_strategy=upload_strategy,
                     equal_parts=equal_parts,
                 )
             else:
@@ -904,7 +911,7 @@ class HCPHandler:
                     str(file_or_folder),
                     str(Path(key) / file_or_folder.name),
                     show_progress_bar=show_progress_bar,
-                    upload_mode=upload_mode,
+                    upload_strategy=upload_strategy,
                     equal_parts=equal_parts,
                 )
 

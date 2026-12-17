@@ -410,13 +410,13 @@ class _ResponseMetadata(TypedDict):
 # Other types -------------------------------------------------
 
 
-class UploadMode(Enum):
+class UploadStrategy(Enum):
     """
     The different modes for uploads.
     """
 
     STANDARD = "standard"
-    SIMPLE = "simple"
+    DYNAMIC = "dynamic"
     EQUAL_PARTS = "equal_parts"
 
 

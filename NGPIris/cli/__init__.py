@@ -37,7 +37,7 @@ from NGPIris.hcp.types import (
     HardQuotaString,
     ModifyBucketOptions,
     Unit,
-    UploadMode,
+    UploadStrategy,
 )
 from NGPIris.utils.utils import base64_hashing, md5_hashing
 
@@ -377,17 +377,18 @@ def list_objects(
     is_flag=True,
 )
 @click.option(
-    "-um",
-    "--upload_mode",
+    "-us",
+    "--upload_strategy",
     help="""
-    Choose an upload method. Default upload mode is STANDARD which uses a basic
-    multipart upload. Use another mode than STANDARD if that mode misbehaves
+    Choose an upload strategy. Default strategy is DYNAMIC which uses
+    multipart upload based on the file size. Use another mode than DYNAMIC if
+    that mode misbehaves
     """,
     type=click.Choice(
-        ["STANDARD", "SIMPLE", "EQUAL_PARTS"],
+        UploadStrategy,
         case_sensitive=False,
     ),
-    default="STANDARD",
+    default=UploadStrategy.DYNAMIC,
 )
 @click.option(
     "-ep",
@@ -406,7 +407,7 @@ def upload(
     source: str,
     destination: str,
     dry_run: bool,
-    upload_mode: str,
+    upload_strategy: UploadStrategy,
     equal_parts: int,
 ) -> None:
     """
@@ -425,8 +426,6 @@ def upload(
         )
         sys.exit(1)
 
-    upload_mode_choice = UploadMode(upload_mode.lower())
-
     hcp_h: HCPHandler = create_HCPHandler(context)
     hcp_h.mount_bucket(bucket)
     destination = add_trailing_slash(destination)
@@ -444,7 +443,7 @@ def upload(
             hcp_h.upload_folder(
                 source,
                 destination,
-                upload_mode=upload_mode_choice,
+                upload_strategy=upload_strategy,
                 equal_parts=equal_parts,
                 show_progress_bar=True,
             )
@@ -463,7 +462,7 @@ def upload(
             hcp_h.upload_file(
                 source,
                 destination,
-                upload_mode=upload_mode_choice,
+                upload_strategy=upload_strategy,
                 equal_parts=equal_parts,
                 show_progress_bar=True,
             )
