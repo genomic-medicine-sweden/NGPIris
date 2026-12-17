@@ -4,8 +4,9 @@
 name: Upload Python Package
 
 on:
-  release:
-    types: [published]
+  # Uncomment this when we are ready to use this workflow
+  # release:
+  #   types: [published]
   workflow_dispatch:
 
 permissions:
